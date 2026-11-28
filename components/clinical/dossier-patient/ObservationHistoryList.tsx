@@ -106,14 +106,17 @@ export function ObservationHistoryList({ patientId, chuId, serviceId }: Props) {
       try {
         // Sans serviceId : tout le dossier du patient dans le CHU (Clinique, consultation…), pas
         // seulement ce que le bloc a saisi — le bloc n'y écrit d'ailleurs rien.
-        const res = await api.get(`/observations/patient/${patientId}`, {
+        // Au Bloc, chaque passage est un épisode « <id>~N » : le dossier patient,
+        // lui, est rangé sous l'identifiant réel (29/11/2026 — onglet vide).
+        const idReel = String(patientId).split('~')[0];
+        const res = await api.get(`/observations/patient/${encodeURIComponent(idReel)}`, {
           params: { chuId },
         });
         if (cancelled) return;
         const list: Observation[] = res.data?.data || [];
         // Garde defensive : ne garder que les observations de ce patient,
         // au cas ou le backend renverrait un perimetre plus large que demande.
-        const ownPatientList = list.filter((obs) => String(obs.patientId) === String(patientId));
+        const ownPatientList = list.filter((obs) => String(obs.patientId).split('~')[0] === idReel);
         ownPatientList.sort(
           (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
         );

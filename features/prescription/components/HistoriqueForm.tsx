@@ -303,6 +303,19 @@ export default function HistoriqueForm({ patient }: Props) {
     );
   }
 
+  // Statut lisible (29/11/2026) : « EN_COURS » → « En cours ».
+  function libelleStatut(statut: string): string {
+    const libelles: Record<string, string> = {
+      CREEE: 'Créée', EN_ATTENTE: 'En attente', PLANIFIEE: 'Planifiée', EN_COURS: 'En cours',
+      REALISEE: 'Réalisée', TERMINEE: 'Terminée', VALIDEE: 'Validée', REFUSEE: 'Refusée',
+      ANNULEE: 'Annulée', RESULTAT_DISPONIBLE: 'Résultat disponible', ACTIVE: 'Active',
+    };
+    const cle = String(statut).toUpperCase();
+    if (libelles[cle]) return libelles[cle];
+    const t = String(statut).replace(/_/g, ' ').toLowerCase();
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+
   function getUrgenceLabel(u?: string) {
     if (!u) return '';
     switch (u) {
@@ -644,7 +657,7 @@ export default function HistoriqueForm({ patient }: Props) {
                   <div style={{ marginTop: 12 }}>
                     <div style={{ fontSize: 12, fontWeight: 700, color, marginBottom: 8 }}>Examens demandés:</div>
                     {Object.entries(item.examens).map(([typeEx, exams]: [string, unknown]) => {
-                      if (!Array.isArray(exams)) return null;
+                      if (!Array.isArray(exams) || exams.length === 0) return null;
                       return (
                         <div key={typeEx} style={{ marginBottom: 8 }}>
                           <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--txt3)', textTransform: 'capitalize' }}>{typeEx}:</div>
@@ -1215,10 +1228,11 @@ export default function HistoriqueForm({ patient }: Props) {
           */}
           <div className="card" style={{
             maxWidth: 680, width: '100%',
-            /* Une hauteur REELLE est indispensable : avec seulement maxHeight,
-               certains navigateurs laissaient le corps flex garder sa hauteur
-               naturelle et coupaient le bas sans creer de zone scrollable. */
-            height: 'min(88dvh, 900px)', maxHeight: 'calc(100dvh - 32px)', minHeight: 0,
+            /* Fond explicite (29/11/2026) : --card n'existe pas au Bloc, la
+               fenêtre était transparente. Hauteur selon le contenu, plafonnée
+               (le corps défile au-delà) : plus de grand bas blanc vide. */
+            background: '#ffffff',
+            maxHeight: 'min(88dvh, 900px)', minHeight: 0,
             display: 'flex', flexDirection: 'column', overflow: 'hidden',
             padding: 0, borderRadius: 16, boxShadow: '0 20px 60px rgba(0,0,0,.2)',
           }} onClick={(e) => e.stopPropagation()}>
@@ -1271,7 +1285,7 @@ export default function HistoriqueForm({ patient }: Props) {
                 return (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px', borderRadius: 10, background: bg }}>
                     <Icone nom={ic} style={{ fontSize: 18, color: fg }} />
-                    <span style={{ fontSize: 13, fontWeight: 700, color: fg }}>Statut : {s}</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: fg }}>Statut : {libelleStatut(s)}</span>
                   </div>
                 );
               })()}
@@ -1285,7 +1299,7 @@ export default function HistoriqueForm({ patient }: Props) {
                 <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                     {selectedItem.nomMedecinPrescripteur ? (
-                      <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--txt)' }}>Dr {selectedItem.nomMedecinPrescripteur}</span>
+                      <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--txt)' }}>{/^dr\.?\s/i.test(selectedItem.nomMedecinPrescripteur) ? selectedItem.nomMedecinPrescripteur : `Dr ${selectedItem.nomMedecinPrescripteur}`}</span>
                     ) : (
                       <span style={{ fontSize: 13, color: 'var(--txt3)', fontStyle: 'italic' }}>Prescripteur non renseigné</span>
                     )}
