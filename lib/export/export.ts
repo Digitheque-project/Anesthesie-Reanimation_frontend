@@ -54,16 +54,18 @@ export async function exporterPDF(
   const { default: jsPDF } = await import('jspdf')
   const autoTable = (await import('jspdf-autotable')).default
   const doc = new jsPDF()
+  const { dessinerEnteteOfficiel } = await import('@/lib/enteteOfficielPdf')
+  const y0 = await dessinerEnteteOfficiel(doc, { margeX: 14 })
 
   doc.setFontSize(16)
   doc.setTextColor(0, 94, 184) // primary
-  doc.text(titre, 14, 18)
+  doc.text(titre, 14, y0)
   doc.setFontSize(10)
   doc.setTextColor(100)
-  doc.text(sousTitre, 14, 25)
-  doc.text(`Généré le ${new Date().toLocaleString('fr-FR')}`, 14, 30)
+  doc.text(sousTitre, 14, y0 + 7)
+  doc.text(`Généré le ${new Date().toLocaleString('fr-FR')}`, 14, y0 + 12)
 
-  let y = 38
+  let y = y0 + 20
   for (const section of sections) {
     if (!section.lignes.length) continue
     if (y > 260) { doc.addPage(); y = 18 }
