@@ -217,6 +217,7 @@ export default function MedicaleForm({ patient, prescripteur, patientType }: Pro
       dateDebut: m.dateDebut || undefined,
       heureDebut: m.heureDebut || undefined,
       prixUnitaire: m.prixUnitaire || undefined,
+      estDon: m.estDon === true,
       premierSoin: m.premierSoin ?? false,
     }));
     const composants = (p.cocktails || []).filter(c => c.planningActif !== false).flatMap(c =>
@@ -316,6 +317,7 @@ export default function MedicaleForm({ patient, prescripteur, patientType }: Pro
         dureeJours: m.dureeJours, instructions: m.instructions, remarques: m.remarques,
         dateDebut: m.dateDebut || undefined, heureDebut: m.heureDebut || undefined,
         prixUnitaire: m.prixUnitaire || undefined,
+        estDon: m.estDon === true,
         premierSoin: includePremierSoinFlag ? (m.premierSoin ?? true) : undefined,
         notifierInfirmier: m.notifierInfirmier,
         serviceNotifId: m.notifierInfirmier ? m.serviceNotifId : undefined,

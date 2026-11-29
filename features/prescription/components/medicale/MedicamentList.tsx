@@ -31,7 +31,7 @@ export default function MedicamentList({ medicaments, onRemove, onTogglePremierS
             <div className="rxi-m" style={{ flex: 1 }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, width: '100%' }}>
                 <div style={{ flex: 1 }}>
-                  <h4>{m.nom} {m.dose} — qté : {m.quantite}{m.quantiteType ? ` ${m.quantiteType}` : ''}</h4>
+                  <h4>{m.nom} {m.dose} — qté : {m.quantite}{m.quantiteType ? ` ${m.quantiteType}` : ''}{m.estDon && <span style={{ marginLeft: 8, padding: '1px 8px', borderRadius: 999, fontSize: 10.5, fontWeight: 800, textTransform: 'uppercase', background: '#D1FAE5', color: '#047857' }}>Stock des dons · gratuit</span>}</h4>
                   <p>{getFrequenceText(m.frequenceType, m.frequenceValeur)} · {m.dureeJours} jours {m.voie && `· ${m.voie}`}</p>
                   {m.prixUnitaire != null && m.prixUnitaire > 0 && (
                     <p style={{fontSize:11,color:'var(--navy)',fontWeight:600,marginTop:3}}>

@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { searchMedicaments, searchKits, getKitItems } from '@/features/prescription/lib/api';
+import { suggestionsParStock } from '@/features/prescription/lib/stock-don';
 import { Medicament, StockItem } from './types';
 import { formatAriary, nowDateStr, nowHeureStr } from './utils';
 import AutocompleteInput from '../AutocompleteInput';
@@ -70,6 +71,7 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
   const quantiteTypeSuggestions = Object.keys(quantiteTypeMapping);
 
   const [suggestions, setSuggestions] = useState<StockItem[]>([]);
+  const [selectedEstDon, setSelectedEstDon] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -141,6 +143,7 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
 
   const handleSearchChange = useCallback(async (value: string) => {
     setNom(value);
+    setSelectedEstDon(false);
     setSearchError('');
     if (value.trim().length < 1) {
       setSuggestions([]);
@@ -151,17 +154,7 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
     debounceRef.current = setTimeout(async () => {
       try {
         const results = await searchMedicaments(value.trim());
-        const mapped: StockItem[] = results
-          .filter((item: any) => item.is_active !== false)
-          .map((item: any) => ({
-            code: item.id,
-            nom: item.dci,
-            dose: item.dosage,
-            conditionnement: item.conditionnement,
-            stockDisponible: item.stock_total || 0,
-            forme: item.forme,
-            purchasePrice: Number(item.purchase_price) || 0,
-          }));
+        const mapped: StockItem[] = suggestionsParStock(results);
         setSuggestions(mapped);
         setShowSuggestions(mapped.length > 0);
       } catch (error) {
@@ -175,17 +168,7 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
   const fetchSampleMedicaments = useCallback(async () => {
     try {
       const results = await searchMedicaments('a');
-      const mapped: StockItem[] = results
-        .filter((item: any) => item.is_active !== false)
-        .map((item: any) => ({
-          code: item.id,
-          nom: item.dci,
-          dose: item.dosage,
-          conditionnement: item.conditionnement,
-          stockDisponible: item.stock_total || 0,
-          forme: item.forme,
-          purchasePrice: Number(item.purchase_price) || 0,
-        }));
+      const mapped: StockItem[] = suggestionsParStock(results);
       setSuggestions(mapped);
       setShowSuggestions(mapped.length > 0);
     } catch (error) {
@@ -210,7 +193,8 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
         if (matchedValue) setQuantiteType(matchedValue[0]);
       }
     }
-    setSelectedPrixUnitaire(med.purchasePrice || 0);
+    setSelectedPrixUnitaire(med.estDon ? 0 : (med.purchasePrice || 0));
+    setSelectedEstDon(!!med.estDon);
     setSelectedArticleId(med.code || '');
     setShowSuggestions(false);
   };
@@ -236,6 +220,7 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
       nom, dose, quantite, quantiteType: backendQuantiteType, voie, frequenceType, frequenceValeur, dureeJours: jno ? 0 : dureeJours,
       dateDebut, heureDebut, instructions, remarques,
       prixUnitaire: selectedPrixUnitaire,
+      estDon: selectedEstDon,
       articleId: selectedArticleId,
       notifierInfirmier,
       serviceNotifId: notifierInfirmier ? (serviceNotifId || serviceId) : undefined,
@@ -313,10 +298,13 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
             {showSuggestions && suggestions.length > 0 && (
               <ul style={{ position: 'absolute', left: 0, right: 0, top: '100%', marginTop: 2, background: 'var(--card)', border: '1px solid var(--bdr)', borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.15)', zIndex: 30, maxHeight: 200, overflowY: 'auto', listStyle: 'none', padding: 0, margin: 0 }}>
                 {suggestions.map((med) => (
-                  <li key={med.code} onMouseDown={() => selectSuggestion(med)}
-                    style={{ padding: '8px 12px', cursor: 'pointer', fontSize: 13, borderBottom: '1px solid var(--bdr)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <li key={`${med.code}-${med.estDon ? 'don' : 'normal'}`} onMouseDown={() => selectSuggestion(med)}
+                    style={{ padding: '8px 12px', cursor: 'pointer', fontSize: 13, borderBottom: '1px solid var(--bdr)', background: med.estDon ? '#ECFDF5' : undefined, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
                       <span>{med.nom} {med.dose}{med.forme ? ` — ${med.forme}` : ''} — {med.conditionnement}</span>
+                      <span style={{ display: 'inline-block', marginTop: 3, padding: '1px 8px', borderRadius: 999, fontSize: 10.5, fontWeight: 800, letterSpacing: '0.03em', textTransform: 'uppercase', background: med.estDon ? '#D1FAE5' : '#E0F2FE', color: med.estDon ? '#047857' : '#0369A1' }}>
+                        {med.estDon ? 'Stock des dons · gratuit' : 'Stock normal'}
+                      </span>
                       {med.purchasePrice != null && med.purchasePrice > 0 && (
                         <span style={{ fontSize: 11, color: 'var(--navy)', fontWeight: 600, display: 'block', marginTop: 2 }}>
                           Prix unitaire : {formatAriary(med.purchasePrice)}

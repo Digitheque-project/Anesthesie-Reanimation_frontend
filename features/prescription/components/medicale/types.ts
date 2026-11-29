@@ -1,4 +1,6 @@
 export interface Medicament {
+  /** Prescrit sur le stock des dons (gratuit). */
+  estDon?: boolean;
   id: string;
   nom: string;
   dose: string;
@@ -114,6 +116,8 @@ export interface PrescriptionEnCours {
 }
 
 export interface StockItem {
+  /** Ligne du stock des dons (gratuite) — sinon stock normal payant. */
+  estDon?: boolean;
   code: string;
   nom: string;
   dose: string;
