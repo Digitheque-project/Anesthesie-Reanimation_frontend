@@ -351,9 +351,8 @@ export default function OrdonnanceTab({
                 : 0;
             const PLAFOND_PS = 79000;
             const totalPremierSoin =
-              totalPremierSoinBrut > 0 && totalPremierSoinBrut <= PLAFOND_PS
-                ? totalPremierSoinBrut
-                : 0;
+              // Au-delà du plafond, le kit couvre le plafond et le patient paie le reste (09/12/2026)
+              Math.min(totalPremierSoinBrut, PLAFOND_PS);
             const totalAPayer = totalTous - totalPremierSoin;
 
             return (

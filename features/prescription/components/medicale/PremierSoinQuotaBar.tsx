@@ -119,17 +119,17 @@ export default function PremierSoinQuotaBar({ patientId, chuId, serviceId, refre
         )}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: 11, color: textColor, fontWeight: 600 }}>
-            {exceeded ? 'Quota dépassé !' : `Reste : ${formatAriary(remaining)}`}
+            {exceeded ? `Dépassement : ${formatAriary(projected - quota.max)} à payer par le patient` : `Reste : ${formatAriary(remaining)}`}
           </span>
           {exceeded && (
             <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--red)', background: 'var(--red-lt)', padding: '2px 6px', borderRadius: 4 }}>
-              DÉPASSÉ
+              PLAFOND ATTEINT
             </span>
           )}
         </div>
         {exceeded && (
           <div style={{ fontSize: 10, color: 'var(--red-dk)', marginTop: 4, fontStyle: 'italic' }}>
-            Retirez des médicaments du Premier Soin pour revenir sous le plafond.
+            Le premier soin couvre {formatAriary(quota.max)} ; le reste est payé par le patient.
           </div>
         )}
         {dejaUtilise && (
