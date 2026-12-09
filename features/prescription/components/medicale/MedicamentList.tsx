@@ -44,18 +44,16 @@ export default function MedicamentList({ medicaments, onRemove, onTogglePremierS
               </div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0, marginLeft: 8 }}>
-              {premierSoinEligible && (
+              {premierSoinEligible && !kitDejaUtilise && (
                 <button
-                  onClick={() => { if (!kitDejaUtilise) onTogglePremierSoin(m.id); }}
-                  disabled={kitDejaUtilise}
-                  title={kitDejaUtilise ? 'Premier Soin épuisé pour ce patient' : m.premierSoin ? 'Retirer du Premier Soin' : 'Ajouter au Premier Soin'}
+                  onClick={() => onTogglePremierSoin(m.id)}
+                  title={m.premierSoin ? 'Retirer du Premier Soin' : 'Ajouter au Premier Soin'}
                   aria-label={m.premierSoin ? 'Retirer du Premier Soin' : 'Ajouter au Premier Soin'}
                   style={{
                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
                     padding: '6px 8px', borderRadius: 8,
                     border: m.premierSoin ? '1px solid var(--blue-ps-dk, #034b68)' : '1px solid var(--blue-ps-bdr, #b8d4e3)',
-                    cursor: kitDejaUtilise ? 'not-allowed' : 'pointer',
-                    opacity: kitDejaUtilise ? 0.45 : 1,
+                    cursor: 'pointer',
                     background: m.premierSoin ? 'var(--blue-ps, #05668d)' : 'var(--blue-ps-lt, #ebf5fb)',
                     color: m.premierSoin ? '#fff' : 'var(--blue-ps-dk, #034b68)',
                     boxShadow: m.premierSoin ? '0 2px 6px rgba(5,102,141,.3)' : 'none',

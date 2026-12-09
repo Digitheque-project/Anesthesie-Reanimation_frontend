@@ -179,20 +179,13 @@ export default function MedicaleForm({ patient, prescripteur, patientType }: Pro
       try {
         if (!chuId) { if (eligibilityGenerationRef.current === gen) setKitDejaUtilise(false); return; }
         const q = await getQuotaPremierSoin(patient.id, chuId, serviceId);
-        if (eligibilityGenerationRef.current === gen) setKitDejaUtilise((q.remaining ?? 1) <= 0);
+        if (eligibilityGenerationRef.current === gen) setKitDejaUtilise(q.used > 0);
       } catch {
         if (eligibilityGenerationRef.current === gen) setKitDejaUtilise(false);
       }
     }
     checkKitDejaUtilise();
   }, [patient.id]);
-
-  // Premier soin épuisé : aucune ligne ne doit rester cochée (y compris un brouillon restauré).
-  useEffect(() => {
-    if (!kitDejaUtilise) return;
-    setMedicaments(prev => prev.some(m => m.premierSoin) ? prev.map(m => ({ ...m, premierSoin: false })) : prev);
-    setCocktails(prev => prev.some(c => c.premierSoin) ? prev.map(c => ({ ...c, premierSoin: false })) : prev);
-  }, [kitDejaUtilise]);
 
   async function refreshPrescriptionsEnCours() {
     try {
@@ -870,7 +863,7 @@ export default function MedicaleForm({ patient, prescripteur, patientType }: Pro
           patientType={patientType}
           isAccueil={isAccueil}
           onAdd={(med) => {
-            setMedicaments(prev => [...prev, { ...med, premierSoin: premierSoinEligible && !kitDejaUtilise }]);
+            setMedicaments(prev => [...prev, { ...med, premierSoin: premierSoinEligible }]);
             setShowMedicamentDrawer(false);
           }}
           onUrgenceChange={setUrgence}
@@ -894,7 +887,7 @@ export default function MedicaleForm({ patient, prescripteur, patientType }: Pro
         <CocktailAddForm
           isAccueil={isAccueil}
           onAdd={(cocktail) => {
-            setCocktails(prev => [...prev, { ...cocktail, premierSoin: premierSoinEligible && !kitDejaUtilise }]);
+            setCocktails(prev => [...prev, { ...cocktail, premierSoin: premierSoinEligible }]);
             setShowCocktailDrawer(false);
           }}
           serviceId={serviceId}
