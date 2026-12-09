@@ -96,14 +96,16 @@ export default function CocktailList({ cocktails, onRemove, onTogglePremierSoin,
                 </div>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, flexShrink: 0, marginLeft: 8 }}>
-                {premierSoinEligible && !kitDejaUtilise && (
+                {premierSoinEligible && (
                   <button
-                    onClick={() => onTogglePremierSoin(c.id)}
-                    title={c.premierSoin ? 'Retirer du Premier Soin' : 'Ajouter au Premier Soin'}
+                    onClick={() => { if (!kitDejaUtilise) onTogglePremierSoin(c.id); }}
+                  disabled={kitDejaUtilise}
+                    title={kitDejaUtilise ? 'Premier Soin épuisé pour ce patient' : c.premierSoin ? 'Retirer du Premier Soin' : 'Ajouter au Premier Soin'}
                     style={{
                       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
                       padding: '6px 8px', borderRadius: 8, border: 'none',
-                      cursor: 'pointer',
+                      cursor: kitDejaUtilise ? 'not-allowed' : 'pointer',
+                    opacity: kitDejaUtilise ? 0.45 : 1,
                       background: c.premierSoin ? 'var(--blue-ps)' : 'var(--inp)',
                       color: c.premierSoin ? '#fff' : 'var(--txt3)',
                       boxShadow: c.premierSoin ? '0 2px 6px rgba(0,102,204,.3)' : 'none',

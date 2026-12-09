@@ -58,6 +58,8 @@ export default function OrdonnanceTab({
   const [historique, setHistorique] = useState<OrdonnanceHistorique[]>([]);
   const [showHistorique, setShowHistorique] = useState(true);
   const [kitDejaUtilise, setKitDejaUtilise] = useState(false);
+  // Reste du budget premier soin du patient (tous séjours confondus)
+  const [restePS, setRestePS] = useState<number | null>(null);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -73,7 +75,10 @@ export default function OrdonnanceTab({
         prescripteur?.chuId,
         prescripteur?.serviceId,
       )
-        .then((q) => setKitDejaUtilise(q.eligible === false && q.used > 0))
+        .then((q) => {
+          setKitDejaUtilise((q.remaining ?? 1) <= 0);
+          setRestePS(q.remaining ?? q.max);
+        })
         .catch(() => setKitDejaUtilise(false));
     } else {
       setKitDejaUtilise(false);
@@ -349,7 +354,7 @@ export default function OrdonnanceTab({
               premierSoinEligible && !kitDejaUtilise
                 ? calculerPrix(selectedMeds.filter((m) => m.premierSoin))
                 : 0;
-            const PLAFOND_PS = 79000;
+            const PLAFOND_PS = restePS ?? 0;
             const totalPremierSoin =
               totalPremierSoinBrut > 0 && totalPremierSoinBrut <= PLAFOND_PS
                 ? totalPremierSoinBrut
@@ -608,7 +613,8 @@ export default function OrdonnanceTab({
                         >
                           <input
                             type="checkbox"
-                            checked={m.premierSoin ?? false}
+                            checked={!kitDejaUtilise && (m.premierSoin ?? false)}
+                            disabled={kitDejaUtilise}
                             onChange={() =>
                               togglePremierSoin(item.localId, m.id)
                             }
@@ -783,7 +789,8 @@ export default function OrdonnanceTab({
                             >
                               <input
                                 type="checkbox"
-                                checked={m.premierSoin ?? false}
+                                checked={!kitDejaUtilise && (m.premierSoin ?? false)}
+                            disabled={kitDejaUtilise}
                                 onChange={() =>
                                   togglePremierSoin(item.localId, m.id)
                                 }
