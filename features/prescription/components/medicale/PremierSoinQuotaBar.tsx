@@ -53,10 +53,12 @@ export default function PremierSoinQuotaBar({ patientId, chuId, serviceId, refre
   // --- Projection temps réel ---
   const used = quota.used;
   const projected = used + draftPremierSoinTotal;
-  const remaining = Math.max(quota.max - projected, 0);
+  // Reste fourni par le serveur : 0 dès que le patient a utilisé son premier soin (usage unique).
+  const disponible = Math.max(Math.min(quota.remaining ?? quota.max - used, quota.max - used), 0);
+  const remaining = Math.max(disponible - draftPremierSoinTotal, 0);
   const projectedRatio = quota.max > 0 ? projected / quota.max : 0;
   const projectedPct = Math.min(projectedRatio * 100, 100);
-  const exceeded = projected > quota.max;
+  const exceeded = draftPremierSoinTotal > disponible;
 
   const color = exceeded ? 'var(--red)' : projectedRatio >= 0.8 ? 'var(--amber-warn)' : 'var(--green)';
   const bgColor = exceeded ? 'var(--red-lt)' : projectedRatio >= 0.8 ? 'var(--amber-warn-lt)' : 'var(--green-lt)';
@@ -129,12 +131,12 @@ export default function PremierSoinQuotaBar({ patientId, chuId, serviceId, refre
         </div>
         {exceeded && (
           <div style={{ fontSize: 10, color: 'var(--red-dk)', marginTop: 4, fontStyle: 'italic' }}>
-            Retirez des médicaments du Premier Soin pour revenir sous le plafond.
+            {dejaUtilise ? 'Premier soin déjà utilisé par ce patient : décochez-le, ces médicaments seront payants.' : 'Retirez des médicaments du Premier Soin pour revenir sous le plafond.'}
           </div>
         )}
         {dejaUtilise && (
           <div style={{ fontSize: 10, color: 'var(--txt3)', marginTop: 2, fontStyle: 'italic' }}>
-            Usage unique par séjour
+            Usage unique par patient (tous séjours)
           </div>
         )}
       </div>

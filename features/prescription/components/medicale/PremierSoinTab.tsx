@@ -67,7 +67,7 @@ export default function PremierSoinTab({ patientId, chuId, serviceId }: Props) {
               <Icone nom="local_hospital" style={{ fontSize: 22, color: dejaUtilise ? 'var(--navy)' : quota.used >= quota.max ? 'var(--red)' : 'var(--blue-ps)' }} />
               <div>
                 <div style={{ fontSize: 11, color: dejaUtilise ? 'var(--navy)' : quota.used >= quota.max ? 'var(--red-dk)' : 'var(--blue-ps-dk)', opacity: 0.8 }}>
-                  {formatAriary(quota.max)} par patient hospitalisé · usage unique par séjour
+                  {formatAriary(quota.max)} par patient hospitalisé · usage unique par patient, même pour un nouveau séjour
                 </div>
               </div>
             </div>
