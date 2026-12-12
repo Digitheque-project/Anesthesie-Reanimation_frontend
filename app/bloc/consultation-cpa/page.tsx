@@ -196,6 +196,8 @@ function ConsultationCpaPageContent() {
   const [termine, setTermine] = useState(false);
 
   const estResponsableOuMajor = estResponsableCpa || estMajor;
+  // Date/heure de l'opération : aussi l'anesthésiste pendant la CPA (demande du docteur, 12/12).
+  const peutPlanifierOperation = estResponsableOuMajor || estAnesthesisteConnecte;
 
   const chargerPatient = () => {
     if (!patientId) return;
@@ -1109,7 +1111,7 @@ function ConsultationCpaPageContent() {
         <div className="p-3 bg-red-50 border border-red-300 rounded-lg text-sm text-red-800 flex flex-wrap items-center gap-3">
           <Icone nom="error" className="text-lg text-red-600" />
           <span className="flex-1 min-w-[220px] font-semibold">La date prévue de l&apos;opération est déjà dépassée.</span>
-          {estResponsableOuMajor && (
+          {peutPlanifierOperation && (
             <button type="button" onClick={() => document.getElementById('date-operation-cpa')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
               className="px-3 py-1.5 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg text-xs font-bold transition-colors whitespace-nowrap">
               Modifier la date
@@ -1118,11 +1120,11 @@ function ConsultationCpaPageContent() {
         </div>
       )}
 
-      {/* Date et heure prévues de l'opération — modifiable par le Responsable CPA ou le Major
+      {/* Date et heure prévues de l'opération — modifiable par le Responsable CPA, le Major ou l'anesthésiste
           pendant la réalisation de la consultation (ex. créneau chirurgical décalé) */}
       <div id="date-operation-cpa" className="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex flex-wrap items-center gap-3 scroll-mt-36">
         <Icone nom="event" className="text-primary" />
-        {estResponsableOuMajor ? (
+        {peutPlanifierOperation ? (
           <>
             <div className="flex-1 min-w-[220px]">
               <label className="text-xs font-semibold text-on-surface-variant block mb-1">Date et heure prévues de l'opération</label>

@@ -229,6 +229,19 @@ export default function RendezVousPage() {
     return { total, prochaine };
   }, [creneaux, onglet]);
 
+  // Colonne DATE : jour + heure (le créneau CPA n'affichait que « 13:00:00 », demande du docteur 12/12).
+  const celluleDate = (c: any) => {
+    const heure = c.heureDebut ? String(c.heureDebut).slice(0, 5) : ''
+    if (c.date) {
+      const jour = new Date(`${String(c.date).slice(0, 10)}T00:00:00`).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+      return heure ? `${jour} à ${heure}` : jour
+    }
+    if (c.dateIntervention) {
+      return new Date(c.dateIntervention).toLocaleString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    }
+    return heure || '—'
+  };
+
   const formaterDate = (d: string) => {
     return new Date(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   };
@@ -437,7 +450,7 @@ export default function RendezVousPage() {
                   return (
                     <tr key={c.id || i} className={`hover:bg-slate-50 transition-colors border-l-[6px] ${c.enRetard ? 'bg-red-50/40 border-l-red-400' : bordureUrgence[niveau]}`}>
                       <td className="px-5 py-3.5 text-[13px] font-bold text-slate-700 whitespace-nowrap">
-                        {c.heureDebut || (c.dateIntervention ? new Date(c.dateIntervention).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) : '—')}
+                        {celluleDate(c)}
                       </td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">

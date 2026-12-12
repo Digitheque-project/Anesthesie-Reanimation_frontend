@@ -211,7 +211,7 @@ function VerificationVeillePageContent() {
         const formData = new FormData()
         formData.append('fichier', fichier)
         formData.append('patientId', patientIdEffectif)
-        await apiClient.post('/verification-veille/fichiers/upload', formData)
+        await apiClient.post('/verification-veille/fichiers/upload', formData, { timeout: 180_000 })
       }
       const res = await apiClient.get('/verification-veille/fichiers', { params: { patientId: patientIdEffectif } })
       setFichiers(Array.isArray(res.data) ? res.data : res.data?.data || [])
@@ -225,7 +225,7 @@ function VerificationVeillePageContent() {
 
   const telechargerFichier = async (f: FichierJoint) => {
     try {
-      const res = await apiClient.get(`/verification-veille/fichiers/${f.id}/contenu`)
+      const res = await apiClient.get(`/verification-veille/fichiers/${f.id}/contenu`, { timeout: 180_000 })
       const donnees = res.data
       if (!donnees?.base64) throw new Error('Contenu vide')
       const binaire = atob(donnees.base64)

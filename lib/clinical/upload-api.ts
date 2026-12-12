@@ -41,7 +41,7 @@ export async function envoyerFichier(fichier: File): Promise<{ nomFichier: strin
   formData.append('file', fichier)
   const { data } = await axios.post(`${base}/files`, formData, {
     headers: { ...tokenAuthHeaders(), 'Content-Type': 'multipart/form-data' },
-    timeout: 30_000,
+    timeout: 180_000,
   })
   return { nomFichier: extraireNomFichier(data) }
 }
@@ -55,7 +55,7 @@ export async function recupererFichier(nomFichier: string): Promise<Blob> {
   const { data } = await axios.get(`${base}/files/${encodeURIComponent(nomFichier)}`, {
     headers: tokenAuthHeaders(),
     responseType: 'blob',
-    timeout: 30_000,
+    timeout: 180_000,
   })
   return data
 }
