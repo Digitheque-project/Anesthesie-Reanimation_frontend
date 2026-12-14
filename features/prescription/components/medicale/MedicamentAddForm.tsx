@@ -280,7 +280,9 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
     // Nom du kit sur chaque ligne : prescripteur et Pharmacie voient le kit et son détail.
     const kitChoisi: any = kitsDisponibles.find((k: any) => String(k.id) === String(selectedKitId));
     const nomKit = kitChoisi?.name ?? kitChoisi?.nom ?? kitChoisi?.designation ?? '';
-    const mentionKit = `Kit : ${nomKit}`.trim();
+    // Un kit Payant et un kit Don peuvent porter le même nom : la mention les distingue.
+    const kitEstDon = kitChoisi?.is_don === true || kitChoisi?.isDon === true;
+    const mentionKit = `Kit : ${nomKit} (${kitEstDon ? 'Don' : 'Payant'})`.trim();
     kitContenu.forEach((item: any, i: number) => onAdd({
       id: `${Date.now()}-${i}-${Math.random()}`,
       nom: item.designation || item.nom || item.article_name,
@@ -294,13 +296,14 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
       dateDebut: "",
       heureDebut: "",
       instructions: mentionKit,
+      estDon: kitEstDon,
       remarques: "",
       prixUnitaire: Number(item.unitPrice || item.purchase_price || item.prix || 0),
       articleId: item.articleId != null ? String(item.articleId) : (item.article_id != null ? String(item.article_id) : undefined),
       notifierInfirmier: false,
       serviceNotifId: undefined,
     } as Medicament, true));
-    setKitMessage(`${nombreKits > 1 ? `${nombreKits} × ` : ''}« ${nomKit} » ajouté (${kitContenu.length} article${kitContenu.length > 1 ? 's' : ''}). Vous pouvez ajouter un autre kit ou un médicament.`);
+    setKitMessage(`${nombreKits > 1 ? `${nombreKits} × ` : ''}« ${nomKit} » (${kitEstDon ? 'Don' : 'Payant'}) ajouté (${kitContenu.length} article${kitContenu.length > 1 ? 's' : ''}). Vous pouvez ajouter un autre kit ou un médicament.`);
     setSelectedKitId('');
     setKitContenu([]);
     setNombreKits(1);
@@ -484,9 +487,7 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
                       return (
                         <>
                           <span>{sel?.designation || sel?.nom || 'Kit sélectionné'}</span>
-                          {sel?.is_don && (
-                            <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', background: '#dcfce7', color: '#166534', padding: '1px 5px', borderRadius: 4 }}>Gratuit</span>
-                          )}
+                          <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', background: sel?.is_don ? '#dcfce7' : '#E0F2FE', color: sel?.is_don ? '#166534' : '#0369A1', padding: '1px 5px', borderRadius: 4 }}>{sel?.is_don ? 'Don · gratuit' : 'Payant'}</span>
                           {selPrice != null && selPrice > 0 && (
                             <span style={{ fontSize: 11, color: 'var(--navy)', fontWeight: 600 }}>{formatAriary(selPrice)}</span>
                           )}
@@ -528,15 +529,13 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {kit.designation || kit.nom}
                         </span>
-                        {isDon && (
-                          <span style={{
+                        <span style={{
                             fontSize: 9, fontWeight: 700, textTransform: 'uppercase',
-                            background: '#dcfce7', color: '#166534', padding: '1px 5px',
+                            background: isDon ? '#dcfce7' : '#E0F2FE', color: isDon ? '#166534' : '#0369A1', padding: '1px 5px',
                             borderRadius: 4, whiteSpace: 'nowrap', flexShrink: 0,
                           }}>
-                            Gratuit
+                            {isDon ? 'Don · gratuit' : 'Payant'}
                           </span>
-                        )}
                         {kit.stock != null && (
                           <span style={{
                             fontSize: 10, color: kit.stock > 0 ? 'var(--green)' : 'var(--red)',
