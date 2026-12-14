@@ -239,6 +239,9 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
   };
 
   const appliquerKit = async (kitId: string) => {
+    // Nom du kit sur chaque ligne : prescripteur et Pharmacie voient le kit et son détail.
+    const kitChoisi: any = kitsDisponibles.find((k: any) => String(k.id) === String(kitId));
+    const mentionKit = `Kit : ${kitChoisi?.name ?? kitChoisi?.nom ?? ''}`.trim();
     setSelectedKitId(kitId);
     setShowKitDropdown(false);
     try {
@@ -256,7 +259,7 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
           dureeJours: 1,
           dateDebut: "",
           heureDebut: "",
-          instructions: "Ajouté depuis le kit",
+          instructions: mentionKit,
           remarques: "",
           prixUnitaire: Number(item.unitPrice || item.purchase_price || item.prix || 0),
           notifierInfirmier: false,
