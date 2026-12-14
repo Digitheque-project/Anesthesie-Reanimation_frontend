@@ -1,5 +1,6 @@
 'use client';
 
+import { Fragment } from 'react';
 import { Medicament } from './types';
 import { getFrequenceText, formatAriary } from './utils';
 import { Icone } from '@/components/ui/Icone';
@@ -10,6 +11,35 @@ interface Props {
   onTogglePremierSoin: (id: string) => void;
   premierSoinEligible?: boolean;
   kitDejaUtilise?: boolean;
+}
+
+
+/** Nom du kit d'une ligne ajoutée depuis un kit (instructions « Kit : <nom> »). */
+function nomKit(m: Medicament): string | null {
+  const t = String(m.instructions ?? '');
+  return t.startsWith('Kit :') ? t.slice(5).trim() || null : null;
+}
+
+/**
+ * En-tête affiché avant la première ligne d'un kit : nom du kit, nombre
+ * d'articles et bouton pour retirer tout le kit ; ses médicaments suivent.
+ */
+function EnTeteKit({ medicaments, index, onRemove }: { medicaments: Medicament[]; index: number; onRemove: (id: string) => void }) {
+  const nom = nomKit(medicaments[index]);
+  if (!nom || (index > 0 && nomKit(medicaments[index - 1]) === nom)) return null;
+  const groupe: Medicament[] = [];
+  for (let i = index; i < medicaments.length && nomKit(medicaments[i]) === nom; i++) groupe.push(medicaments[i]);
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: index > 0 ? 10 : 0, marginBottom: 4, padding: '6px 10px', borderRadius: 8, background: '#EEF2FF', border: '1px solid #C7D2FE', color: '#3730A3' }}>
+      <span style={{ fontSize: 12, fontWeight: 800 }}>
+        Kit : {nom}
+        <span style={{ marginLeft: 6, fontWeight: 600, color: '#4F46E5' }}>({groupe.length} article{groupe.length > 1 ? 's' : ''})</span>
+      </span>
+      <button type="button" onClick={() => groupe.forEach((m) => onRemove(m.id))} style={{ fontSize: 11, fontWeight: 700, color: '#B91C1C', background: 'transparent', border: 'none', cursor: 'pointer' }}>
+        Retirer le kit
+      </button>
+    </div>
+  );
 }
 
 export default function MedicamentList({ medicaments, onRemove, onTogglePremierSoin, premierSoinEligible, kitDejaUtilise }: Props) {
@@ -25,7 +55,9 @@ export default function MedicamentList({ medicaments, onRemove, onTogglePremierS
       <div className="mb12">
         {medicaments.length === 0 ? (
           <div style={{textAlign:'center',padding:'20px',color:'var(--txt3)',fontSize:'13px'}}>Aucune prescription médicamenteuse ajoutée</div>
-        ) : medicaments.map(m => (
+        ) : medicaments.map((m, indexKit) => (
+          <Fragment key={m.id}>
+          <EnTeteKit medicaments={medicaments} index={indexKit} onRemove={onRemove} />
           <div key={m.id} className="rxi" style={m.premierSoin && !kitDejaUtilise ? { borderLeft: '3px solid var(--blue-ps)', background: 'var(--blue-ps-lt)' } : undefined}>
             <div className="rxi-ic"><Icone nom="medication" /></div>
             <div className="rxi-m" style={{ flex: 1 }}>
@@ -39,7 +71,7 @@ export default function MedicamentList({ medicaments, onRemove, onTogglePremierS
                     </p>
                   )}
                   {(m.dateDebut || m.heureDebut) && <p style={{fontSize:11,color:'var(--txt3)',marginTop:3}}>{m.dateDebut && `Début : ${m.dateDebut}`}{m.heureDebut && ` à ${m.heureDebut}`}</p>}
-                  {m.instructions && <p style={{fontSize:11,color:'var(--txt3)',marginTop:2}}>{m.instructions}</p>}
+                  {m.instructions && !nomKit(m) && <p style={{fontSize:11,color:'var(--txt3)',marginTop:2}}>{m.instructions}</p>}
                 </div>
               </div>
             </div>
@@ -70,6 +102,7 @@ export default function MedicamentList({ medicaments, onRemove, onTogglePremierS
               <button className="bdel" onClick={() => onRemove(m.id)}><Icone nom="delete" /></button>
             </div>
           </div>
+          </Fragment>
         ))}
       </div>
       {medicaments.length > 0 && totalPrescription > 0 && (

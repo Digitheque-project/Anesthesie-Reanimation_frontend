@@ -15,7 +15,7 @@ import { NumberInput } from "@/components/ui/NumberInput";
 interface Props {
   patientType?: 'hospitalise' | 'consultation_externe' | 'accueil';
   isAccueil: boolean;
-  onAdd: (med: Medicament) => void;
+  onAdd: (med: Medicament, garderOuvert?: boolean) => void;
   onUrgenceChange?: (v: string) => void;
   onNomMedecinChange?: (v: string) => void;
   onNumeroONMChange?: (v: string) => void;
@@ -247,38 +247,63 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
     setServiceNotifId('');
   };
 
-  const appliquerKit = async (kitId: string) => {
-    // Nom du kit sur chaque ligne : prescripteur et Pharmacie voient le kit et son détail.
-    const kitChoisi: any = kitsDisponibles.find((k: any) => String(k.id) === String(kitId));
-    const mentionKit = `Kit : ${kitChoisi?.name ?? kitChoisi?.nom ?? ''}`.trim();
+  // Kit : choisir dans la liste montre son contenu ; il n'est ajouté qu'au clic
+  // sur « Ajouter ce kit » et le panneau reste ouvert (autre kit, autre
+  // médicament). Avant, le clic dans la liste ajoutait et fermait tout de suite.
+  const [kitContenu, setKitContenu] = useState<any[]>([]);
+  const [nombreKits, setNombreKits] = useState(1);
+  const [kitMessage, setKitMessage] = useState('');
+  const [kitChargement, setKitChargement] = useState(false);
+
+  const choisirKit = async (kitId: string) => {
     setSelectedKitId(kitId);
     setShowKitDropdown(false);
+    setKitMessage('');
+    setNombreKits(1);
+    setKitContenu([]);
+    if (!kitId) return;
+    setKitChargement(true);
     try {
       const items = await getKitItems(kitId);
-      if (items && items.length > 0) {
-        const newMedicaments = items.map((item: any) => ({
-          id: Date.now().toString() + Math.random().toString(),
-          nom: item.designation || item.nom || item.article_name,
-          dose: item.unite || item.dosage || "",
-          quantite: item.quantiteDefaut || item.quantity || item.quantite || 1,
-          quantiteType: "UNITE",
-          voie: item.voie || "",
-          frequenceType: "PAR_JOUR",
-          frequenceValeur: 1,
-          dureeJours: 1,
-          dateDebut: "",
-          heureDebut: "",
-          instructions: mentionKit,
-          remarques: "",
-          prixUnitaire: Number(item.unitPrice || item.purchase_price || item.prix || 0),
-          notifierInfirmier: false,
-          serviceNotifId: undefined,
-        }));
-        newMedicaments.forEach((m: Medicament) => onAdd(m));
-      }
+      setKitContenu(Array.isArray(items) ? items : []);
     } catch {
-      // Toast handled by parent
+      setKitMessage('Contenu du kit indisponible');
+    } finally {
+      setKitChargement(false);
     }
+  };
+
+  const quantiteKit = (item: any) => Number(item.quantiteDefaut || item.quantity || item.quantite || 1) * Math.max(1, nombreKits);
+
+  const ajouterKit = () => {
+    if (!selectedKitId || kitContenu.length === 0) return;
+    // Nom du kit sur chaque ligne : prescripteur et Pharmacie voient le kit et son détail.
+    const kitChoisi: any = kitsDisponibles.find((k: any) => String(k.id) === String(selectedKitId));
+    const nomKit = kitChoisi?.name ?? kitChoisi?.nom ?? kitChoisi?.designation ?? '';
+    const mentionKit = `Kit : ${nomKit}`.trim();
+    kitContenu.forEach((item: any, i: number) => onAdd({
+      id: `${Date.now()}-${i}-${Math.random()}`,
+      nom: item.designation || item.nom || item.article_name,
+      dose: item.unite || item.dosage || "",
+      quantite: quantiteKit(item),
+      quantiteType: "UNITE",
+      voie: item.voie || "",
+      frequenceType: "PAR_JOUR",
+      frequenceValeur: 1,
+      dureeJours: 1,
+      dateDebut: "",
+      heureDebut: "",
+      instructions: mentionKit,
+      remarques: "",
+      prixUnitaire: Number(item.unitPrice || item.purchase_price || item.prix || 0),
+      articleId: item.articleId != null ? String(item.articleId) : (item.article_id != null ? String(item.article_id) : undefined),
+      notifierInfirmier: false,
+      serviceNotifId: undefined,
+    } as Medicament, true));
+    setKitMessage(`${nombreKits > 1 ? `${nombreKits} × ` : ''}« ${nomKit} » ajouté (${kitContenu.length} article${kitContenu.length > 1 ? 's' : ''}). Vous pouvez ajouter un autre kit ou un médicament.`);
+    setSelectedKitId('');
+    setKitContenu([]);
+    setNombreKits(1);
   };
 
   return (
@@ -480,7 +505,7 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
                 maxHeight: 220, overflowY: 'auto',
               }}>
                 <div
-                  onClick={() => { setSelectedKitId(''); setShowKitDropdown(false); }}
+                  onClick={() => { choisirKit(''); }}
                   style={{ padding: '8px 12px', cursor: 'pointer', fontSize: 12, color: 'var(--txt3)', borderBottom: '1px solid var(--bdr)' }}
                 >
                   -- Aucun kit sélectionné --
@@ -491,7 +516,7 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
                   return (
                     <div
                       key={kit.id}
-                      onClick={() => appliquerKit(kit.id)}
+                      onClick={() => choisirKit(kit.id)}
                       style={{
                         padding: '8px 12px', cursor: 'pointer', fontSize: 13,
                         borderBottom: '1px solid var(--bdr)',
@@ -531,7 +556,36 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
                 })}
               </div>
             )}
-            <p className="hint">Sélectionner un kit ajoutera automatiquement ses éléments à la liste ci-dessous.</p>
+            {selectedKitId && (
+              <div style={{ marginTop: 8, border: '1px solid var(--bdr)', borderRadius: 8, padding: 10, background: 'var(--navy-lt)' }}>
+                {kitChargement ? (
+                  <p className="hint" style={{ margin: 0 }}>Chargement du contenu du kit…</p>
+                ) : (
+                  <>
+                    <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--navy)', marginBottom: 6 }}>Contenu du kit</div>
+                    <ul style={{ listStyle: 'none', padding: 0, margin: 0, maxHeight: 160, overflowY: 'auto' }}>
+                      {kitContenu.map((item: any, i: number) => (
+                        <li key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '2px 0' }}>
+                          <span>{item.designation || item.nom || item.article_name}</span>
+                          <span style={{ fontWeight: 600 }}>× {quantiteKit(item)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, marginTop: 8 }}>
+                      <div style={{ width: 110 }}>
+                        <label className="lbl">Nombre de kits</label>
+                        <NumberInput type="number" min={1} value={nombreKits} onChange={e => setNombreKits(Math.max(1, parseInt(e.target.value) || 1))} />
+                      </div>
+                      <button type="button" className="badd" disabled={kitContenu.length === 0} onClick={ajouterKit} style={{ flex: 1, opacity: kitContenu.length === 0 ? 0.5 : 1 }}>
+                        Ajouter ce kit à la prescription
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+            {kitMessage && <p className="hint" style={{ color: 'var(--green)', fontWeight: 600 }}>{kitMessage}</p>}
+            <p className="hint">Choisissez un kit pour voir son contenu, puis cliquez sur « Ajouter ce kit ». Vous pouvez ajouter plusieurs kits et d&apos;autres médicaments.</p>
           </div>
 
           <div className="mb12"><label className="lbl">Instructions d&apos;utilisation</label><input type="text" value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="Ex : à prendre après les repas..."/></div>

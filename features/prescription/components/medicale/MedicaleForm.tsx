@@ -865,9 +865,9 @@ export default function MedicaleForm({ patient, prescripteur, patientType }: Pro
         <MedicamentAddForm
           patientType={patientType}
           isAccueil={isAccueil}
-          onAdd={(med) => {
+          onAdd={(med, garderOuvert) => {
             setMedicaments(prev => [...prev, { ...med, premierSoin: premierSoinEligible }]);
-            setShowMedicamentDrawer(false);
+            if (!garderOuvert) setShowMedicamentDrawer(false);
           }}
           onUrgenceChange={setUrgence}
           onNomMedecinChange={setNomMedecin}
