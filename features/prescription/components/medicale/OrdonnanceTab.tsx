@@ -229,6 +229,7 @@ export default function OrdonnanceTab({
         dateDebut: m.dateDebut || undefined,
         heureDebut: m.heureDebut || undefined,
         prixUnitaire: m.prixUnitaire || undefined,
+        articleId: (m as { articleId?: string }).articleId || undefined,
         estDon: m.estDon === true,
         premierSoin: m.premierSoin ?? false,
       }));

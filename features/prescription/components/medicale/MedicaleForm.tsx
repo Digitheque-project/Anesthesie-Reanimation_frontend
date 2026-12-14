@@ -217,6 +217,7 @@ export default function MedicaleForm({ patient, prescripteur, patientType }: Pro
       dateDebut: m.dateDebut || undefined,
       heureDebut: m.heureDebut || undefined,
       prixUnitaire: m.prixUnitaire || undefined,
+      articleId: (m as { articleId?: string }).articleId || undefined,
       estDon: m.estDon === true,
       premierSoin: m.premierSoin ?? false,
     }));
@@ -317,6 +318,8 @@ export default function MedicaleForm({ patient, prescripteur, patientType }: Pro
         dureeJours: m.dureeJours, instructions: m.instructions, remarques: m.remarques,
         dateDebut: m.dateDebut || undefined, heureDebut: m.heureDebut || undefined,
         prixUnitaire: m.prixUnitaire || undefined,
+        // Article exact du stock : sans lui la pharmacie devine par le nom (mauvais dosage / mauvaise forme, pas de conversion boîte → unités).
+        articleId: m.articleId || undefined,
         estDon: m.estDon === true,
         premierSoin: includePremierSoinFlag ? (m.premierSoin ?? true) : undefined,
         notifierInfirmier: m.notifierInfirmier,
