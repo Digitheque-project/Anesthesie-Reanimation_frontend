@@ -45,6 +45,7 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
   const quantiteTypeMapping: Record<string, string> = {
     'Unité': 'UNITE',
     'Boîte': 'BOITE',
+    'Plaquette': 'PLAQUETTE',
     'Gélule': 'GELULE',
     'Cachet': 'CACHET',
     'Comprimé': 'COMPRIME',
