@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { searchMedicaments, searchKits, getKitItems } from '@/features/prescription/lib/api';
 import { suggestionsParStock } from '@/features/prescription/lib/stock-don';
 import { Medicament, StockItem } from './types';
+import { optionsFormeArticle, equivalentUnites, OptionForme } from '@/features/prescription/lib/formes-prescription';
 import { formatAriary, nowDateStr, nowHeureStr } from './utils';
 import AutocompleteInput from '../AutocompleteInput';
 import ItemNotifierSelector from '../ItemNotifierSelector';
@@ -71,6 +72,9 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
   };
 
   const quantiteTypeSuggestions = Object.keys(quantiteTypeMapping);
+  // Choix fermé du type pour l'article choisi (unité / plaquette / boîte) :
+  // un type tapé à la main casserait la conversion en unités à la pharmacie.
+  const [formesArticle, setFormesArticle] = useState<OptionForme[] | null>(null);
 
   const [suggestions, setSuggestions] = useState<StockItem[]>([]);
   const [selectedEstDon, setSelectedEstDon] = useState(false);
@@ -145,6 +149,7 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
 
   const handleSearchChange = useCallback(async (value: string) => {
     setNom(value);
+    setFormesArticle(null);
     setSelectedEstDon(false);
     setSearchError('');
     if (value.trim().length < 1) {
@@ -197,6 +202,9 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
     }
     setSelectedPrixUnitaire(med.estDon ? 0 : (med.purchasePrice || 0));
     setSelectedEstDon(!!med.estDon);
+    const optionsForme = optionsFormeArticle(med, Object.keys(quantiteTypeMapping));
+    setFormesArticle(optionsForme);
+    setQuantiteType(optionsForme[0].cle);
     setSelectedArticleId(med.code || '');
     setShowSuggestions(false);
   };
@@ -221,13 +229,14 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
       id: Date.now().toString(),
       nom, dose, quantite, quantiteType: backendQuantiteType, voie, frequenceType, frequenceValeur, dureeJours: jno ? 0 : dureeJours,
       dateDebut, heureDebut, instructions, remarques,
-      prixUnitaire: selectedPrixUnitaire,
+      // Prix d une boîte / plaquette quand le type choisi en est une.
+      prixUnitaire: selectedPrixUnitaire * (formesArticle?.find(o => o.cle === quantiteType)?.unites ?? 1),
       estDon: selectedEstDon,
       articleId: selectedArticleId,
       notifierInfirmier,
       serviceNotifId: notifierInfirmier ? (serviceNotifId || serviceId) : undefined,
     });
-    setNom(''); setDose(''); setQuantite(1); setQuantiteType('COMPRIME'); setVoie(''); setFrequenceType('');
+    setNom(''); setDose(''); setQuantite(1); setQuantiteType('COMPRIME'); setFormesArticle(null); setVoie(''); setFrequenceType('');
     setFrequenceValeur(0); setDureeJours(0); setDateDebut(nowDateStr); setHeureDebut(nowHeureStr);
     setInstructions(''); setRemarques(''); setErrors({});
     setSelectedPrixUnitaire(0);
@@ -340,11 +349,15 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               <div style={{ flex: 1 }}>
-                <AutocompleteInput label="Type / forme" value={quantiteType === 'COMPRIME' ? '' : quantiteType} onChange={v => setQuantiteType(v || 'COMPRIME')} suggestions={quantiteTypeSuggestions} storageKey="rx_suggestions_typeforme" placeholder="Taper un type..." />
+                <label className="lbl">Type / forme</label>
+                <select value={quantiteType === 'COMPRIME' ? 'Comprimé' : quantiteType} onChange={e => setQuantiteType(e.target.value)}>
+                  {(formesArticle ?? quantiteTypeSuggestions.map(c => ({ cle: c, libelle: c, unites: 1 }))).map(o => <option key={o.cle} value={o.cle}>{o.libelle}</option>)}
+                </select>
               </div>
               <div style={{ flex: 1 }}>
                 <label className="lbl">Quantité</label>
                 <NumberInput type="number" min={1} value={quantite} onChange={e => setQuantite(Math.max(1, parseInt(e.target.value) || 1))} />
+                {equivalentUnites(formesArticle, quantiteType, quantite) && <p className="hint" style={{ fontWeight: 600 }}>{equivalentUnites(formesArticle, quantiteType, quantite)}</p>}
               </div>
             </div>
           </div>

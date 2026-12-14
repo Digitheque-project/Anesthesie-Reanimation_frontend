@@ -17,6 +17,9 @@ export function suggestionsParStock(results: any[]): StockItem[] {
       dose: item.dosage,
       conditionnement: item.conditionnement,
       forme: item.forme,
+      packagingType: item.packaging_type ?? null,
+      unitsPerBox: item.units_per_box ?? null,
+      unitsPerBlister: item.units_per_blister ?? null,
       articleType: item.article_type,
     };
     const normal = item.stock_detail_normal != null ? Number(item.stock_detail_normal) : Number(item.stock_total || 0);

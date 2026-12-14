@@ -124,6 +124,10 @@ export interface StockItem {
   conditionnement: string;
   stockDisponible: number;
   forme?: string;
+  /** Conditionnement de l article (choix boîte / plaquette). */
+  packagingType?: string | null;
+  unitsPerBox?: number | null;
+  unitsPerBlister?: number | null;
   purchasePrice?: number;
 }
 
