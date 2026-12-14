@@ -2,6 +2,7 @@
 
 import Checkbox from "@/components/ui/Checkbox";
 import { Icone } from '@/components/ui/Icone';
+import { NumberInput } from "@/components/ui/NumberInput";
 
 export type ModeSaisieMedicament = "DOSAGE" | "QUANTITE";
 
@@ -279,7 +280,7 @@ export default function MedicamentTable({
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <input
+                    <NumberInput
                       type="number"
                       min={0}
                       step={1}

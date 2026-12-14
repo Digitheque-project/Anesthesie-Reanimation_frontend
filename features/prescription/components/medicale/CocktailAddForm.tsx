@@ -7,6 +7,7 @@ import { formatAriary, nowDateStr, nowHeureStr } from './utils';
 import AutocompleteInput from '../AutocompleteInput';
 import ItemNotifierSelector from '../ItemNotifierSelector';
 import { Icone } from '@/components/ui/Icone';
+import { NumberInput } from "@/components/ui/NumberInput";
 
 interface Props {
   isAccueil: boolean;
@@ -264,13 +265,13 @@ export default function CocktailAddForm({ onAdd, serviceId, serviceName, chuId }
               {(frequenceType === 'HEURES' || frequenceType === 'MINUTES' || frequenceType === 'PAR_JOUR') && (
                 <div>
                   <label className="lbl">Valeur</label>
-                  <input type="number" min={1} value={frequenceValeur || ''} onChange={e => setFrequenceValeur(parseInt(e.target.value) || 0)} placeholder={frequenceType === 'HEURES' ? 'Ex : 8h' : frequenceType === 'MINUTES' ? 'Ex : 30' : 'Ex : 3x'} />
+                  <NumberInput type="number" min={1} value={frequenceValeur || ''} onChange={e => setFrequenceValeur(parseInt(e.target.value) || 0)} placeholder={frequenceType === 'HEURES' ? 'Ex : 8h' : frequenceType === 'MINUTES' ? 'Ex : 30' : 'Ex : 3x'} />
                 </div>
               )}
               {!jno && (
                 <div>
                   <label className="lbl">Durée (jours)</label>
-                  <input type="number" min={1} value={dureeJours || ''} onChange={e => setDureeJours(parseInt(e.target.value) || 0)} placeholder="Ex : 7" />
+                  <NumberInput type="number" min={1} value={dureeJours || ''} onChange={e => setDureeJours(parseInt(e.target.value) || 0)} placeholder="Ex : 7" />
                 </div>
               )}
             </div>
@@ -384,7 +385,7 @@ export default function CocktailAddForm({ onAdd, serviceId, serviceName, chuId }
             </div>
             <div>
               <label className="lbl">Quantité</label>
-              <input type="number" min={1} value={compQuantite} onChange={e => setCompQuantite(Math.max(1, parseInt(e.target.value) || 1))} />
+              <NumberInput type="number" min={1} value={compQuantite} onChange={e => setCompQuantite(Math.max(1, parseInt(e.target.value) || 1))} />
             </div>
           </div>
 

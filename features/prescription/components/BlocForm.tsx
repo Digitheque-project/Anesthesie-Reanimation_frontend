@@ -9,6 +9,7 @@ import { scrollPrescriptionContentToTop } from '@/features/prescription/lib/scro
 import { useDraftPersistence, loadDraft } from '@/features/prescription/hooks/useDraftPersistence';
 import { useKeyboardNavigation } from '@/features/prescription/hooks/useKeyboardNavigation';
 import { Icone } from '@/components/ui/Icone';
+import { NumberInput } from "@/components/ui/NumberInput";
 
 interface Acte {
   id: string;
@@ -483,11 +484,11 @@ export default function BlocForm({ patient, prescripteur }: Props) {
               <label className="lbl">Durée prévue</label>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <div style={{ flex: 1 }}>
-                  <input type="number" min="0" max="24" placeholder="Heures" value={currentActe.dureeHeures} onChange={e => updateCurrentActe('dureeHeures', e.target.value)} />
+                  <NumberInput type="number" min="0" max="24" placeholder="Heures" value={currentActe.dureeHeures} onChange={e => updateCurrentActe('dureeHeures', e.target.value)} />
                 </div>
                 <span style={{ fontSize: 13, color: 'var(--txt3)' }}>h</span>
                 <div style={{ flex: 1 }}>
-                  <input type="number" min="0" max="59" placeholder="Min" value={currentActe.dureeMinutes} onChange={e => updateCurrentActe('dureeMinutes', e.target.value)} />
+                  <NumberInput type="number" min="0" max="59" placeholder="Min" value={currentActe.dureeMinutes} onChange={e => updateCurrentActe('dureeMinutes', e.target.value)} />
                 </div>
                 <span style={{ fontSize: 13, color: 'var(--txt3)' }}>min</span>
               </div>

@@ -16,6 +16,7 @@ import { useDraftPersistence, loadDraft } from '@/features/prescription/hooks/us
 import ItemNotifierSelector from './ItemNotifierSelector';
 import { useKeyboardNavigation } from '@/features/prescription/hooks/useKeyboardNavigation';
 import { Icone } from '@/components/ui/Icone';
+import { NumberInput } from "@/components/ui/NumberInput";
 
 interface SvDraftData {
   items: SvItem[];
@@ -519,14 +520,14 @@ export default function SurveillanceForm({ patient, prescripteur, patientType }:
           {(frequenceType === 'HEURES' || frequenceType === 'MINUTES' || frequenceType === 'PAR_JOUR') && (
             <div>
               <label className="lbl">Valeur <span className="req">*</span></label>
-              <input type="number" min={1} value={frequenceValeur || ''} onChange={e => { setFrequenceValeur(parseInt(e.target.value) || 0); if (errors.frequenceValeur) setErrors({...errors, frequenceValeur: ''}); }} placeholder={frequenceType === 'HEURES' ? 'Ex : 8h' : frequenceType === 'MINUTES' ? 'Ex : 30' : 'Ex : 3x'} style={errors.frequenceValeur ? { borderColor: 'var(--red)' } : {}} />
+              <NumberInput type="number" min={1} value={frequenceValeur || ''} onChange={e => { setFrequenceValeur(parseInt(e.target.value) || 0); if (errors.frequenceValeur) setErrors({...errors, frequenceValeur: ''}); }} placeholder={frequenceType === 'HEURES' ? 'Ex : 8h' : frequenceType === 'MINUTES' ? 'Ex : 30' : 'Ex : 3x'} style={errors.frequenceValeur ? { borderColor: 'var(--red)' } : {}} />
               {errors.frequenceValeur && <div style={{ fontSize: 11, color: 'var(--red)', marginTop: 3 }}>{errors.frequenceValeur}</div>}
             </div>
           )}
           {!jno && (
             <div>
               <label className="lbl">Durée (jours) {isDureeRequired ? <span className="req">*</span> : null}</label>
-              <input type="number" min={1} value={dureeJours || ''} onChange={e => { setDureeJours(parseInt(e.target.value) || 0); if (errors.dureeJours) setErrors({...errors, dureeJours: ''}); }} placeholder="Ex : 7" style={errors.dureeJours ? { borderColor: 'var(--red)' } : {}} />
+              <NumberInput type="number" min={1} value={dureeJours || ''} onChange={e => { setDureeJours(parseInt(e.target.value) || 0); if (errors.dureeJours) setErrors({...errors, dureeJours: ''}); }} placeholder="Ex : 7" style={errors.dureeJours ? { borderColor: 'var(--red)' } : {}} />
               {errors.dureeJours && <div style={{ fontSize: 11, color: 'var(--red)', marginTop: 3 }}>{errors.dureeJours}</div>}
             </div>
           )}

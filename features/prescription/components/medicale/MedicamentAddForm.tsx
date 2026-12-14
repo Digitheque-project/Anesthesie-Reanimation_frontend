@@ -9,6 +9,7 @@ import AutocompleteInput from '../AutocompleteInput';
 import ItemNotifierSelector from '../ItemNotifierSelector';
 import { Urgence, urgenceClasses } from '../types';
 import { Icone } from '@/components/ui/Icone';
+import { NumberInput } from "@/components/ui/NumberInput";
 
 interface Props {
   patientType?: 'hospitalise' | 'consultation_externe' | 'accueil';
@@ -340,7 +341,7 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
               </div>
               <div style={{ flex: 1 }}>
                 <label className="lbl">Quantité</label>
-                <input type="number" min={1} value={quantite} onChange={e => setQuantite(Math.max(1, parseInt(e.target.value) || 1))} />
+                <NumberInput type="number" min={1} value={quantite} onChange={e => setQuantite(Math.max(1, parseInt(e.target.value) || 1))} />
               </div>
             </div>
           </div>
@@ -368,14 +369,14 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
             {(frequenceType === 'HEURES' || frequenceType === 'MINUTES' || frequenceType === 'PAR_JOUR') && (
               <div>
                 <label className="lbl">Valeur</label>
-                <input type="number" min={1} value={frequenceValeur || ''} onChange={e => { setFrequenceValeur(parseInt(e.target.value) || 0); if (errors.frequenceValeur) setErrors({...errors, frequenceValeur: ''}); }} placeholder={frequenceType === 'HEURES' ? 'Ex : 8h' : frequenceType === 'MINUTES' ? 'Ex : 30' : 'Ex : 3x'} style={errors.frequenceValeur ? { borderColor: 'var(--red)' } : {}} />
+                <NumberInput type="number" min={1} value={frequenceValeur || ''} onChange={e => { setFrequenceValeur(parseInt(e.target.value) || 0); if (errors.frequenceValeur) setErrors({...errors, frequenceValeur: ''}); }} placeholder={frequenceType === 'HEURES' ? 'Ex : 8h' : frequenceType === 'MINUTES' ? 'Ex : 30' : 'Ex : 3x'} style={errors.frequenceValeur ? { borderColor: 'var(--red)' } : {}} />
                 {errors.frequenceValeur && <div style={{ fontSize: 11, color: 'var(--red)', marginTop: 3 }}>{errors.frequenceValeur}</div>}
               </div>
             )}
             {!jno && (
               <div>
                 <label className="lbl">Durée (jours) {isDureeRequired ? <span className="req">*</span> : null}</label>
-                <input type="number" min={1} value={dureeJours || ''} onChange={e => { setDureeJours(parseInt(e.target.value) || 0); if (errors.dureeJours) setErrors({...errors, dureeJours: ''}); }} placeholder="Ex : 7" style={errors.dureeJours ? { borderColor: 'var(--red)' } : {}} />
+                <NumberInput type="number" min={1} value={dureeJours || ''} onChange={e => { setDureeJours(parseInt(e.target.value) || 0); if (errors.dureeJours) setErrors({...errors, dureeJours: ''}); }} placeholder="Ex : 7" style={errors.dureeJours ? { borderColor: 'var(--red)' } : {}} />
                 {errors.dureeJours && <div style={{ fontSize: 11, color: 'var(--red)', marginTop: 3 }}>{errors.dureeJours}</div>}
               </div>
             )}

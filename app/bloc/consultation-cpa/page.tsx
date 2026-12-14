@@ -25,6 +25,7 @@ import ConfirmationRecapModal from '@/components/ui/ConfirmationRecapModal';
 import { useDraftAutosave, chargerBrouillon, effacerBrouillon, type Brouillon } from '@/lib/hooks/useDraftAutosave';
 import { Icone } from '@/components/ui/Icone';
 import { succes } from '@/lib/succes';
+import { NumberInput } from "@/components/ui/NumberInput";
 
 export default function ConsultationCpaPage() {
   return (
@@ -1372,10 +1373,10 @@ function ConsultationCpaPageContent() {
               <div className="md:col-span-3 bg-surface-container-low rounded-xl p-4 space-y-2">
                 <h3 className="text-xs font-bold uppercase tracking-widest text-on-surface-variant">CONSTANTES</h3>
                 <div className="space-y-3">
-                  <div><label className="text-[10px] font-bold block mb-1">Fréquence Cardiaque (BPM)</label><input disabled={!peutEditerExamenEtDecision} value={form.frequenceCardiaque} onChange={setField('frequenceCardiaque')} className="w-full bg-white border rounded-xl p-2 text-lg font-bold text-primary disabled:opacity-60 border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20" type="number" /></div>
+                  <div><label className="text-[10px] font-bold block mb-1">Fréquence Cardiaque (BPM)</label><NumberInput disabled={!peutEditerExamenEtDecision} value={form.frequenceCardiaque} onChange={setField('frequenceCardiaque')} className="w-full bg-white border rounded-xl p-2 text-lg font-bold text-primary disabled:opacity-60 border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20" type="number" /></div>
                   <div className="grid grid-cols-2 gap-2">
-                    <div><label className="text-[10px] font-bold block mb-1">TA Syst.</label><input disabled={!peutEditerExamenEtDecision} value={form.taSystolique} onChange={setField('taSystolique')} className="w-full bg-white border rounded-xl p-2 text-sm font-bold disabled:opacity-60 border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20" type="number" /></div>
-                    <div><label className="text-[10px] font-bold block mb-1">TA Diast.</label><input disabled={!peutEditerExamenEtDecision} value={form.taDiastolique} onChange={setField('taDiastolique')} className="w-full bg-white border rounded-xl p-2 text-sm font-bold disabled:opacity-60 border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20" type="number" /></div>
+                    <div><label className="text-[10px] font-bold block mb-1">TA Syst.</label><NumberInput disabled={!peutEditerExamenEtDecision} value={form.taSystolique} onChange={setField('taSystolique')} className="w-full bg-white border rounded-xl p-2 text-sm font-bold disabled:opacity-60 border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20" type="number" /></div>
+                    <div><label className="text-[10px] font-bold block mb-1">TA Diast.</label><NumberInput disabled={!peutEditerExamenEtDecision} value={form.taDiastolique} onChange={setField('taDiastolique')} className="w-full bg-white border rounded-xl p-2 text-sm font-bold disabled:opacity-60 border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20" type="number" /></div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div><label className="text-[10px] font-bold block mb-1">Taille (cm)</label><input disabled={!peutEditerExamenEtDecision} value={form.taille} min={0} onChange={(e) => { if (!e.target.value.startsWith('-')) setField('taille')(e); }} className="w-full bg-white border rounded-xl p-2 text-sm font-bold disabled:opacity-60 border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20" placeholder="170" type="number" /></div>

@@ -12,6 +12,7 @@ import { fetchTypesProduitTransfusion, addTypeProduitTransfusion } from '@/featu
 import { useKeyboardNavigation } from '@/features/prescription/hooks/useKeyboardNavigation';
 import { Icone } from '@/components/ui/Icone';
 import { authFetch } from '@/features/prescription/lib/auth';
+import { NumberInput } from "@/components/ui/NumberInput";
 
 // Stock de la Banque de sang affiché au prescripteur (27/11/2026).
 type LigneStock = { groupe_sanguin: string; produit: string; unites_dispo: number };
@@ -262,7 +263,7 @@ export default function TransfusionForm({ patient, prescripteur }: Props) {
                 : `Stock ${groupage} à la Banque de sang : ${stockGroupe.filter((l) => l.unites_dispo > 0).map((l) => `${l.produit.replace(/_/g, ' ').toLowerCase()} ${l.unites_dispo}`).join(' · ')}`}
             </div>
           )}
-          <div className="mb12"><label className="lbl">Hémoglobine — Hb (g/l)</label><input type="number" min={0} step={0.1} placeholder="Ex : 7.5" value={hb} onChange={e => setHb(e.target.value)} /></div>
+          <div className="mb12"><label className="lbl">Hémoglobine — Hb (g/l)</label><NumberInput type="number" min={0} step={0.1} placeholder="Ex : 7.5" value={hb} onChange={e => setHb(e.target.value)} /></div>
           
           <div className="mb12">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -301,7 +302,7 @@ export default function TransfusionForm({ patient, prescripteur }: Props) {
                     <Icone nom="add_circle" style={{ fontSize: 16, verticalAlign: 'middle', marginRight: 4 }} />Choisir le type
                   </button>
                 )}
-                {p.produit === 'prp' && <div className="mb8"><label className="lbl">Nombre de plaquettes (G/l) <span className="req">*</span></label><input type="number" min={0} placeholder="Nombre de plaquettes en G/l" value={p.plaquettes} onChange={e => updateProduit(p.id, 'plaquettes', e.target.value)} /></div>}
+                {p.produit === 'prp' && <div className="mb8"><label className="lbl">Nombre de plaquettes (G/l) <span className="req">*</span></label><NumberInput type="number" min={0} placeholder="Nombre de plaquettes en G/l" value={p.plaquettes} onChange={e => updateProduit(p.id, 'plaquettes', e.target.value)} /></div>}
                 <div className="g2"><div><label className="lbl">Nombre de poches <span className="req">*</span></label><input type="text" placeholder="Ex : 2 poches, 250 ml..." value={p.quantite} onChange={e => updateProduit(p.id, 'quantite', e.target.value)} /></div><div><label className="lbl">Date prévue</label><input type="date" value={p.datePrevue} onChange={e => updateProduit(p.id, 'datePrevue', e.target.value)} /></div></div>
               </div>
             ))}

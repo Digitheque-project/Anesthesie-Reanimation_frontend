@@ -15,6 +15,7 @@ import { subscribeSoinsMaj } from '@/features/prescription/platform/soins-realti
 import { useKeyboardNavigation } from '@/features/prescription/hooks/useKeyboardNavigation';
 import { gatewayUrl } from "@/features/prescription/platform/gateway";
 import { Icone } from '@/components/ui/Icone';
+import { NumberInput } from "@/components/ui/NumberInput";
 
 const API_URL = gatewayUrl("/clinique");
 
@@ -657,7 +658,7 @@ export default function SoinsInfirmierForm({ patient, prescripteur }: Props) {
                         {!jno && (
                           <>
                             <label className="lbl">Durée (jours)</label>
-                            <input type="number" min={1} value={dureeJours || ''} onChange={e => { setDureeJours(Number(e.target.value)); setErrors(er => ({ ...er, dureeJours: '' })); }}
+                            <NumberInput type="number" min={1} value={dureeJours || ''} onChange={e => { setDureeJours(Number(e.target.value)); setErrors(er => ({ ...er, dureeJours: '' })); }}
                               placeholder="Ex: 7" style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: errors.dureeJours ? '1.5px solid var(--red)' : '1.5px solid var(--bdr)', fontSize: 12 }}
                             />
                             {errors.dureeJours && <div style={{ color: 'var(--red)', fontSize: 11, marginTop: 2 }}>{errors.dureeJours}</div>}
@@ -681,7 +682,7 @@ export default function SoinsInfirmierForm({ patient, prescripteur }: Props) {
                       {(frequenceType === 'HEURES' || frequenceType === 'MINUTES' || frequenceType === 'PAR_JOUR') && (
                         <div>
                           <label className="lbl">Valeur</label>
-                          <input type="number" min={1} value={frequenceValeur || ''} onChange={e => { setFrequenceValeur(Number(e.target.value)); setErrors(er => ({ ...er, frequenceValeur: '' })); }}
+                          <NumberInput type="number" min={1} value={frequenceValeur || ''} onChange={e => { setFrequenceValeur(Number(e.target.value)); setErrors(er => ({ ...er, frequenceValeur: '' })); }}
                             placeholder={frequenceType === 'HEURES' ? 'Ex: 6' : frequenceType === 'MINUTES' ? 'Ex: 30' : 'Ex: 3'} style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: errors.frequenceValeur ? '1.5px solid var(--red)' : '1.5px solid var(--bdr)', fontSize: 12 }}
                           />
                           {errors.frequenceValeur && <div style={{ color: 'var(--red)', fontSize: 11, marginTop: 2 }}>{errors.frequenceValeur}</div>}

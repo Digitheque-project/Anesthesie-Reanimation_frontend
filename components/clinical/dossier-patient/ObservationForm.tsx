@@ -49,6 +49,7 @@ import {
 ​
 import { ConduiteATenirPanel } from '@/components/clinical/dossier-patient/ConduiteATenirPanel';
 import { Icone } from '@/components/ui/Icone';
+import { NumberInput } from "@/components/ui/NumberInput";
 ​
 ​
 export type PatientMode = 'neo' | 'nour' | 'enf' | 'ado';
@@ -460,7 +461,7 @@ export function ObservationForm({
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                       <div>
                         <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-[#64748B]">Terme de naissance (SA)</label>
-                        <input
+                        <NumberInput
                           type="number"
                           className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-[14px] focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20"
                           placeholder="Ex: 38"
@@ -470,7 +471,7 @@ export function ObservationForm({
                       </div>
                       <div>
                         <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-[#64748B]">+ jours</label>
-                        <input
+                        <NumberInput
                           type="number"
                           className="w-full rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 text-[14px] focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20"
                           placeholder="0-6"
