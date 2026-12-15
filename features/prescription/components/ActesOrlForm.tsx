@@ -17,6 +17,8 @@ const TYPES_ACTES_ORL_BASE = [
   { value: 'extraction-cerumen', label: 'Extraction de bouton de cérumen' },
   { value: 'extraction-corps-etranger', label: 'Extraction de corps étranger' },
   { value: 'biopsie-orl', label: 'Biopsie' },
+  { value: 'nasofibroscopie', label: 'Nasofibroscopie' },
+  { value: 'aspiration-orl', label: 'Aspiration' },
 ];
 
 interface Props { patient: { 

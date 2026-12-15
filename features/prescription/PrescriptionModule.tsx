@@ -20,6 +20,7 @@
  * wiring are untouched.
  */
 
+import PanierEnAttente from "./components/PanierEnAttente";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { getActiveSession } from "@/features/prescription/platform/session-store";
@@ -758,6 +759,7 @@ function PrescriptionModuleInner({
 
         {/* Active section */}
         <div>{renderSection()}</div>
+        <PanierEnAttente patientId={patientId} />
       </div>
     </div>
   );
