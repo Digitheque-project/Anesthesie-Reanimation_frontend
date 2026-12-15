@@ -302,11 +302,26 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
       articleId: item.articleId != null ? String(item.articleId) : (item.article_id != null ? String(item.article_id) : undefined),
       notifierInfirmier: false,
       serviceNotifId: undefined,
-    } as Medicament, true));
+    } as Medicament, i < kitContenu.length - 1));
     setKitMessage(`${nombreKits > 1 ? `${nombreKits} × ` : ''}« ${nomKit} » (${kitEstDon ? 'Don' : 'Payant'}) ajouté (${kitContenu.length} article${kitContenu.length > 1 ? 's' : ''}). Vous pouvez ajouter un autre kit ou un médicament.`);
     setSelectedKitId('');
     setKitContenu([]);
     setNombreKits(1);
+  };
+
+  // Comme un médicament : le kit choisi n'entre dans la liste qu'à la
+  // validation (« Ajouter à la prescription »), avec le médicament s'il y en a un.
+  const kitPret = Boolean(selectedKitId) && kitContenu.length > 0;
+  const validerAjout = () => {
+    if (!kitPret) {
+      ajouterMedicament();
+      return;
+    }
+    if (nom.trim()) {
+      if (!validateAddForm()) return;
+      ajouterMedicament();
+    }
+    ajouterKit();
   };
 
   return (
@@ -575,16 +590,14 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
                         <label className="lbl">Nombre de kits</label>
                         <NumberInput type="number" min={1} value={nombreKits} onChange={e => setNombreKits(Math.max(1, parseInt(e.target.value) || 1))} />
                       </div>
-                      <button type="button" className="badd" disabled={kitContenu.length === 0} onClick={ajouterKit} style={{ flex: 1, opacity: kitContenu.length === 0 ? 0.5 : 1 }}>
-                        Ajouter ce kit à la prescription
-                      </button>
+                      <p className="hint" style={{ flex: 1, margin: 0 }}>Ce kit sera ajouté avec le bouton « Ajouter à la prescription ».</p>
                     </div>
                   </>
                 )}
               </div>
             )}
             {kitMessage && <p className="hint" style={{ color: 'var(--green)', fontWeight: 600 }}>{kitMessage}</p>}
-            <p className="hint">Choisissez un kit pour voir son contenu, puis cliquez sur « Ajouter ce kit ». Vous pouvez ajouter plusieurs kits et d&apos;autres médicaments.</p>
+            <p className="hint">Choisissez un kit pour voir son contenu (et un médicament si besoin), puis cliquez sur « Ajouter à la prescription » : rien n&apos;est ajouté avant.</p>
           </div>
 
           <div className="mb12"><label className="lbl">Instructions d&apos;utilisation</label><input type="text" value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="Ex : à prendre après les repas..."/></div>
@@ -602,7 +615,7 @@ export default function MedicamentAddForm({ patientType, isAccueil, onAdd, onUrg
         </div>
       </div>
 
-      <button className="badd" onClick={ajouterMedicament} style={{ opacity: isFormValid ? 1 : 0.5, width: '100%', marginTop: 8 }}>
+      <button className="badd" onClick={validerAjout} style={{ opacity: isFormValid || kitPret ? 1 : 0.5, width: '100%', marginTop: 8 }}>
         <Icone nom="add" style={{fontSize:16}} /> Ajouter à la prescription
       </button>
     </>
