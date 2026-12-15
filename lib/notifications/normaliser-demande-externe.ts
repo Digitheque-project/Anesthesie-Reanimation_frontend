@@ -11,7 +11,8 @@ export const normaliserDemandeExterne = (d: any) => ({
   origineExterne: true,
   patientId: d.patientId,
   patientNom: formaterNomPatient(d),
-  intervention: d.motif || d.typeAnesthesie,
+  // Le type d'anesthésie n'est pas une intervention : sans motif, on dit d'où vient la demande.
+  intervention: d.motif || `Acte ${d.sourceServiceName || 'externe'} (non précisé)`,
   motif: d.motif,
   prescripteur: d.sourceServiceName || d.sourceServiceId,
   sourceServiceName: d.sourceServiceName || d.sourceServiceId,

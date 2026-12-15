@@ -145,7 +145,7 @@ export default function ArchiveDetailPage() {
                 ))}
                 {dossier.demandesCpaExternes?.map((e: any) => (
                   <LigneDetail key={e.id}
-                    gauche={`${e.motif || e.typeAnesthesie || 'Demande externe'} (${e.sourceServiceName || e.sourceServiceId})`}
+                    gauche={`${e.motif || 'Demande externe'} (${e.sourceServiceName || e.sourceServiceId})`}
                     droite={fmtDateHeure(e.createdAt)}
                     badges={[{ texte: libelleStatut(e.statut), couleur: 'sky' }]}
                   />

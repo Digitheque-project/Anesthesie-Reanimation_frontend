@@ -172,7 +172,7 @@ function DemandeCpaExternePageContent() {
 
         {(demande.statut === 'CPA_PLANIFIEE' || demande.statut === 'VPA_PLANIFIEE') && (
           <button
-            onClick={() => router.push(`/bloc/consultation-cpa?patientId=${demande.patientId}&patientNom=${encodeURIComponent(formaterNomPatient(demande))}&intervention=${encodeURIComponent(demande.motif || demande.typeAnesthesie || '')}`)}
+            onClick={() => router.push(`/bloc/consultation-cpa?patientId=${demande.patientId}&patientNom=${encodeURIComponent(formaterNomPatient(demande))}&intervention=${encodeURIComponent(demande.motif || '')}`)}
             className="w-full sm:w-auto px-4 py-3 bg-primary text-white rounded-xl text-sm font-bold hover:bg-[#005a76] flex items-center justify-center gap-2">
             <Icone nom="clinical_notes" className="text-lg" />
             Aller à la consultation CPA
@@ -185,7 +185,7 @@ function DemandeCpaExternePageContent() {
         onClose={() => setShowPlanifier(false)}
         onValider={handleValiderPlanification}
         patientNom={formaterNomPatient(demande)}
-        intervention={demande.motif || demande.typeAnesthesie || ''}
+        intervention={demande.motif || ''}
         estUrgent={estEchelleUrgente(demande.urgence)}
       />
     </main>

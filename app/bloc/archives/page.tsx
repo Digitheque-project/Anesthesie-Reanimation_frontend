@@ -233,7 +233,7 @@ export default function ArchivesPage() {
   const versLignesExportDemandes = (liste: any[]) => liste.map(d => ({
     nomComplet: formaterNomPatient(d),
     serviceSource: d.sourceServiceName || d.sourceServiceId || '—',
-    motif: d.motif || d.typeAnesthesie || '—',
+    motif: d.motif || '—',
     date: fmtDate(d.updatedAt || d.createdAt),
     statut: STATUT_DEMANDE_INFO[d.statut]?.label || d.statut,
   }))
@@ -513,7 +513,7 @@ export default function ArchivesPage() {
                           {d.sourceServiceName || d.sourceServiceId || '—'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm font-medium">{d.motif || d.typeAnesthesie || '—'}</td>
+                      <td className="px-6 py-4 text-sm font-medium">{d.motif || '—'}</td>
                       <td className="px-6 py-4 text-sm text-on-surface-variant">
                         <span className="inline-flex items-center gap-1.5">
                           <Icone nom="calendar_month" className="text-sm text-on-surface-variant/60" />
