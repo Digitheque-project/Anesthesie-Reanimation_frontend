@@ -21,7 +21,8 @@ export const lieuSurveillance = (s: Surveillance) => (s.statut === 'EN_SALLE_REV
 export function useSurveillancesEchues() {
   const { role } = useRole()
   const surveillances = useSurveillances()
-  if (!role) return []
+  // Le Responsable CPA ne surveille pas les opérés : ni alerte ni sonnerie pour lui.
+  if (!role || role === RoleClinique.RESPONSABLE_CPA) return []
   return surveillances.filter((s) => {
     const rubrique = s.statut === 'EN_SALLE_REVEIL' ? '/bloc/salle-de-reveil' : '/bloc/patient-du-jour'
     return estEchue(s) && !navItems.find((i) => i.href === rubrique)?.rolesExclus?.includes(role)
