@@ -45,7 +45,8 @@ export default function RendezVousPage() {
   // Patients déjà planifiés (retirés du fil de prescription dès qu'un créneau CPA leur est
   // réservé, voir PlanningService.reserverCreneau) : sans cette alerte, il fallait parcourir le
   // calendrier jour par jour pour se rendre compte qu'un RDV existait déjà à une autre date.
-  const [alerteCpa, setAlerteCpa] = useState<{ total: number; prochaine: string | null } | null>(null);
+  // Bandeau « CPA à venir » retiré (16/12) : la liste les montre déjà.
+  const [, setAlerteCpa] = useState<{ total: number; prochaine: string | null } | null>(null);
   const [voirTousCpa, setVoirTousCpa] = useState(false);
   // Même mécanique côté « Vérification veille » : le calendrier ci-dessus démarre sur la date du
   // jour, or les vérifications à faire peuvent être échelonnées sur d'autres jours (la veille de
@@ -369,22 +370,6 @@ export default function RendezVousPage() {
             <span className="flex-1 min-w-[220px] font-semibold">
               {retards.verificationVeilleRetard.length} vérification{retards.verificationVeilleRetard.length > 1 ? 's' : ''} veille en retard — la date d&apos;intervention prévue est déjà dépassée sans que la vérification soit faite.
             </span>
-          </div>
-        )}
-
-        {/* Rendez-vous CPA déjà planifiés (patients retirés du fil de prescription dès la réservation) */}
-        {onglet === 'CPA' && alerteCpa && alerteCpa.total > 0 && (
-          <div className="px-4 py-3 bg-amber-50 border border-amber-100 rounded-2xl text-[13px] text-amber-800 flex flex-wrap items-center justify-between gap-3">
-            <span className="flex items-center gap-2 font-medium">
-              <Icone nom="event_available" className="text-[17px]" />
-              {alerteCpa.total} rendez-vous CPA planifié{alerteCpa.total > 1 ? 's' : ''} à venir
-              {alerteCpa.prochaine && ` — le prochain est le ${new Date(alerteCpa.prochaine).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}`}
-              {voirTousCpa ? '.' : '. Changez la date ci-dessus pour le voir, ou :'}
-            </span>
-            <button onClick={() => setVoirTousCpa(v => !v)}
-              className="px-3.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-xl text-[12px] font-bold transition-colors whitespace-nowrap">
-              {voirTousCpa ? 'Revenir à la date sélectionnée' : 'Voir tous les rendez-vous CPA'}
-            </button>
           </div>
         )}
 
