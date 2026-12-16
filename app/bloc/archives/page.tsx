@@ -65,7 +65,11 @@ export default function ArchivesPage() {
   const [dateFin, setDateFin] = useState('')
   const [exportPdfEnCours, setExportPdfEnCours] = useState<string | null>(null)
 
-  useEffect(() => { chargerPatients() }, [recherche, filtreSexe, dateDebut, dateFin])
+  // Filtres appliqués automatiquement (plus de bouton) ; la recherche attend la fin de la frappe.
+  useEffect(() => {
+    const t = setTimeout(() => { chargerPatients() }, 350)
+    return () => clearTimeout(t)
+  }, [recherche, filtreSexe, dateDebut, dateFin])
   useEffect(() => { chargerDemandes() }, [])
 
   const filtresActifsPatients = (liste: any[]) => {
@@ -211,6 +215,7 @@ export default function ArchivesPage() {
     { cle: 'sexe', titre: 'Sexe' },
     { cle: 'dateOperation', titre: "Date d'opération" },
     { cle: 'intervention', titre: 'Intervention' },
+    { cle: 'typeChirurgie', titre: 'Type de chirurgie' },
     { cle: 'chirurgien', titre: 'Chirurgien' },
     { cle: 'statut', titre: 'Statut' },
   ]
@@ -219,6 +224,7 @@ export default function ArchivesPage() {
     sexe: p.sexe || 'H',
     dateOperation: fmtDate(p.dateIntervention || p.updatedAt),
     intervention: p.libelle || '—',
+    typeChirurgie: p.typeChirurgie || '—',
     chirurgien: p.chirurgien_nom || '—',
     statut: p.statut || '—',
   }))
@@ -375,13 +381,6 @@ export default function ArchivesPage() {
             )}
           </div>
 
-          <div className="mt-6 flex justify-end">
-            <button onClick={onglet === 'OPERES' ? chargerPatients : chargerDemandes}
-              className="bg-primary hover:bg-primary-container text-white px-8 py-3 rounded-xl font-bold flex items-center gap-2 transition-all transform active:scale-95 shadow-sm">
-              <Icone nom="search_check" className="text-[20px]" />
-              Appliquer le filtre
-            </button>
-          </div>
         </section>
 
         {onglet === 'OPERES' ? (
@@ -396,6 +395,7 @@ export default function ArchivesPage() {
                   <th className="px-6 py-4 uppercase text-center text-[11px] font-bold tracking-wider text-[#64748B]">Sexe</th>
                   <th className="px-6 py-4 uppercase text-[11px] font-bold tracking-wider text-[#64748B]">Date d'opération</th>
                   <th className="px-6 py-4 uppercase text-[11px] font-bold tracking-wider text-[#64748B]">Intervention</th>
+                  <th className="px-6 py-4 uppercase text-[11px] font-bold tracking-wider text-[#64748B]">Type de chirurgie</th>
                   <th className="px-6 py-4 uppercase text-[11px] font-bold tracking-wider text-[#64748B]">Chirurgien</th>
                   <th className="px-6 py-4 uppercase text-[11px] font-bold tracking-wider text-[#64748B]">Statut</th>
                   <th className="px-6 py-4 uppercase text-right print:hidden text-[11px] font-bold tracking-wider text-[#64748B]">Actions</th>
@@ -403,9 +403,9 @@ export default function ArchivesPage() {
               </thead>
               <tbody className="divide-y divide-surface-container-low">
                 {loadingPatients ? (
-                  <tr><td colSpan={7} className="px-6 py-12 text-center text-on-surface-variant">Chargement...</td></tr>
+                  <tr><td colSpan={8} className="px-6 py-12 text-center text-on-surface-variant">Chargement...</td></tr>
                 ) : patients.length === 0 ? (
-                  <tr><td colSpan={7} className="px-6 py-12 text-center text-on-surface-variant">Aucun patient archivé</td></tr>
+                  <tr><td colSpan={8} className="px-6 py-12 text-center text-on-surface-variant">Aucun patient archivé</td></tr>
                 ) : patients.map(p => (
                   <tr key={p.id} className="hover:bg-surface-container-low transition-colors group cursor-pointer" onClick={() => router.push(`/bloc/archives/${p.id}`)}>
                     <td className="px-6 py-4">
@@ -428,6 +428,7 @@ export default function ArchivesPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-sm font-medium">{p.libelle || '—'}</td>
+                    <td className="px-6 py-4 text-sm">{p.typeChirurgie || '—'}</td>
                     <td className="px-6 py-4 text-sm">
                       <span className="inline-flex items-center gap-1.5">
                         <Icone nom="medical_services" className="text-sm text-on-surface-variant/60" />
@@ -456,7 +457,7 @@ export default function ArchivesPage() {
                   </tr>
                 ))}
                 {loadingPlus && (
-                  <tr><td colSpan={7} className="px-6 py-4 text-center text-xs text-on-surface-variant">
+                  <tr><td colSpan={8} className="px-6 py-4 text-center text-xs text-on-surface-variant">
                     <span className="inline-flex items-center gap-2">
                       <Icone nom="progress_activity" className="text-sm animate-spin" />
                       Chargement de la suite...

@@ -98,6 +98,8 @@ export default function ArchiveDetailPage() {
                 <span>Né le {fmtDate(p.dateNaissance)} ({age} ans)</span>
                 <span className="w-1.5 h-1.5 bg-on-surface-variant rounded-full opacity-30"></span>
                 <span>Groupe sanguin : <strong>{p.groupeSanguin || '—'}</strong></span>
+                {p.libelle && (<><span className="w-1.5 h-1.5 bg-on-surface-variant rounded-full opacity-30"></span><span>Intervention : <strong>{p.libelle}</strong></span></>)}
+                {p.typeChirurgie && (<><span className="w-1.5 h-1.5 bg-on-surface-variant rounded-full opacity-30"></span><span>Type de chirurgie : <strong>{p.typeChirurgie}</strong></span></>)}
               </p>
             </div>
             <span className="px-3 py-1.5 bg-primary/10 text-primary rounded-full text-xs font-bold uppercase">{libelleStatut(p.statut, STATUT_LABEL)}</span>
