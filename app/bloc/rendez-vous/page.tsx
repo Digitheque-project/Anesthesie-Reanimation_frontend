@@ -115,22 +115,8 @@ export default function RendezVousPage() {
         const rows = (Array.isArray(data) ? data : []).filter((c: any) =>
           (c.patient?.niveauUrgence ?? 'NORMAL') === 'NORMAL' && c.patient?.statut === 'EN_ATTENTE_CPA'
         );
-        // CPA déjà validée par le Responsable CPA (décision APTE), médicaments d'anesthésie
-        // encore à compléter/vérifier par l'anesthésiste — statut CPA_REALISE, non urgent. Ce
-        // sont ces patients qui déclenchent le bouton "Vérifier médicament" : toujours visibles,
-        // quelle que soit la date sélectionnée (pas de créneau planifié à une date précise).
-        const { data: medData } = await patientService.getAll({ statut: 'CPA_REALISE', niveauUrgence: 'NORMAL', limite: 200 });
-        const medRows = (Array.isArray(medData) ? medData : []).map((p: any) => ({
-          id: p.patientId,
-          heureDebut: null,
-          dateIntervention: p.dateIntervention || null,
-          patient: { id: p.patientId, nom: p.nom, prenom: p.prenom, niveauUrgence: p.niveauUrgence, statut: p.statut },
-          type: 'VERIFICATION_MEDICAMENTS',
-          chirurgien: p.chirurgien_nom ? { nom: p.chirurgien_nom } : null,
-          estUrgence: false,
-          sousType: 'VERIF_MEDICAMENT',
-          statut: 'VERIF_MEDICAMENT',
-        }));
+        // Les patients « médicaments à vérifier » (CPA_REALISE) ne sont plus ici : ils ont leur
+        // propre onglet « Médicaments à prescrire » (16/12/2026, évite le doublon).
         // Patients URGENTS / TRÈS URGENTS dont la CPA reste à faire : comptés sur le tableau de
         // bord, mais absents de toute liste (ce fil ne gardait que les patients normaux à
         // créneau réservé, le programme opératoire ne les prend qu'une fois prêts). Toujours
@@ -149,7 +135,7 @@ export default function RendezVousPage() {
           sousType: 'VPA_URGENTE',
           statut: 'VPA_URGENTE',
         }));
-        setCreneaux([...urgentRows, ...medRows, ...rows]);
+        setCreneaux([...urgentRows, ...rows]);
       } else if (onglet === 'APRES_CPA') {
         // Médicaments d'anesthésie à prescrire/vérifier par l'anesthésiste (CPA validée,
         // statut CPA_REALISE). La vérification veille garde son propre onglet (demande 16/12).
