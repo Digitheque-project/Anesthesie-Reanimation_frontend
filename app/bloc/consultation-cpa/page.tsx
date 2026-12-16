@@ -340,7 +340,14 @@ function ConsultationCpaPageContent() {
         premedication: p.nom, dose: p.dose, voieAdmin: p.voieAdministration, debut: p.debut, frequence: p.frequence,
       })));
     }
-    setMedicamentsAnesthesieRows(restaurerMedicamentsAnesthesieRows(c.medicamentsAnesthesieReanimation));
+    // Sélection non encore validée à l'étape « Vérifier médicament » : reprise du brouillon local
+    // (voir brouillonMedsKey) tant que la CPA n'a enregistré aucun médicament d'anesthésie.
+    const brouillonMeds = patientId ? chargerBrouillon<{ rows: MedicamentRow[] }>(`cpa-medicaments-brouillon:${patientId}`) : null;
+    const aucunMedEnregistre = !(Array.isArray(c.medicamentsAnesthesieReanimation) && c.medicamentsAnesthesieReanimation.length);
+    setMedicamentsAnesthesieRows(aucunMedEnregistre && brouillonMeds?.data?.rows?.some(r => r.selected)
+      ? brouillonMeds.data.rows
+      : restaurerMedicamentsAnesthesieRows(c.medicamentsAnesthesieReanimation));
+    setMedsBrouillonVerifie(true);
     if (c.dateVerificationVeille) setDateVPA(formatDateInput(c.dateVerificationVeille));
     // Dépend de `patient?.statut` plutôt que de `patient` en entier : `patient` change de
     // référence à chaque modification de la date d'intervention (voir
@@ -404,6 +411,16 @@ function ConsultationCpaPageContent() {
   };
   useDraftAutosave(brouillonKey, brouillonSnapshot, {
     enabled: !chargementCpa && !cpaDejaRemplie && !termine,
+  });
+
+  // Deuxième étape (« Vérifier médicament ») : la CPA est déjà remplie, le brouillon ci-dessus est
+  // donc coupé — mais la sélection de médicaments d'anesthésie en cours était alors perdue si
+  // l'anesthésiste quittait la page avant de valider (16/12/2026). Brouillon dédié à cette seule
+  // liste, restauré automatiquement au retour tant que rien n'a été enregistré.
+  const brouillonMedsKey = patientId ? `cpa-medicaments-brouillon:${patientId}` : null;
+  const [medsBrouillonVerifie, setMedsBrouillonVerifie] = useState(false);
+  useDraftAutosave(brouillonMedsKey, { rows: medicamentsAnesthesieRows }, {
+    enabled: medsBrouillonVerifie && cpaDejaRemplie && !termine,
   });
 
   const [brouillonTrouve, setBrouillonTrouve] = useState<Brouillon<typeof brouillonSnapshot> | null>(null);
@@ -784,6 +801,7 @@ function ConsultationCpaPageContent() {
         // Cette étape (médicaments + vérification veille) ne clôt jamais un parcours : le patient
         // bascule dans la liste Vérification veille du Fil de travail (voir CPAService.update),
         // patient externe ou non — direction unique vers le rendez-vous.
+        if (brouillonMedsKey) effacerBrouillon(brouillonMedsKey);
         succes('Médicaments et vérification veille enregistrés !');
         router.push('/bloc/rendez-vous');
       }
