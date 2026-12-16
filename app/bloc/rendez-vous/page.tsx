@@ -16,8 +16,8 @@ type Onglet = 'CPA' | 'APRES_CPA' | 'VERIFICATION_VEILLE';
 
 const ONGLETS: { type: Onglet; label: string; icone: string; actionLabel: string; cible: string }[] = [
   { type: 'CPA', label: 'Rendez-vous CPA', icone: 'stethoscope', actionLabel: 'Réaliser CPA', cible: '/bloc/consultation-cpa' },
-  // Ensemble : médicaments à prescrire par l'anesthésiste (CPA validée) et vérification veille.
-  { type: 'APRES_CPA', label: 'Médicaments & vérification veille', icone: 'medication', actionLabel: 'Réaliser la vérification', cible: '/bloc/verification-veille' },
+  // Médicaments à prescrire par l'anesthésiste (CPA validée), avant la vérification veille.
+  { type: 'APRES_CPA', label: 'Médicaments à prescrire', icone: 'medication', actionLabel: 'Prescrire les médicaments', cible: '/bloc/consultation-cpa' },
   { type: 'VERIFICATION_VEILLE', label: 'Vérification veille', icone: 'fact_check', actionLabel: 'Réaliser la vérification', cible: '/bloc/verification-veille' },
 ];
 
@@ -150,27 +150,20 @@ export default function RendezVousPage() {
         }));
         setCreneaux([...urgentRows, ...medRows, ...rows]);
       } else if (onglet === 'APRES_CPA') {
-        // Les deux attentes d'après CPA réunies : médicaments d'anesthésie à prescrire/vérifier
-        // (CPA_REALISE) puis vérification veille (EN_ATTENTE_VERIFICATION_VEILLE).
-        const [{ data: medData }, { data: veilleData }] = await Promise.all([
-          patientService.getAll({ statut: 'CPA_REALISE', niveauUrgence: 'NORMAL', limite: 200 }),
-          patientService.getAll({ statut: 'EN_ATTENTE_VERIFICATION_VEILLE', niveauUrgence: 'NORMAL', limite: 200 }),
-        ]);
-        const ligne = (p: any, medicament: boolean) => ({
-          id: `${medicament ? 'med' : 'veille'}-${p.patientId}`,
+        // Médicaments d'anesthésie à prescrire/vérifier par l'anesthésiste (CPA validée,
+        // statut CPA_REALISE). La vérification veille garde son propre onglet (demande 16/12).
+        const { data: medData } = await patientService.getAll({ statut: 'CPA_REALISE', niveauUrgence: 'NORMAL', limite: 200 });
+        setCreneaux((Array.isArray(medData) ? medData : []).map((p: any) => ({
+          id: `med-${p.patientId}`,
           heureDebut: null,
           dateIntervention: p.dateIntervention || null,
           patient: { id: p.patientId, nom: p.nom, prenom: p.prenom, niveauUrgence: p.niveauUrgence, statut: p.statut },
-          type: medicament ? 'VERIFICATION_MEDICAMENTS' : 'VERIFICATION_VEILLE',
+          type: 'VERIFICATION_MEDICAMENTS',
           chirurgien: p.chirurgien_nom ? { nom: p.chirurgien_nom } : null,
           estUrgence: false,
-          sousType: medicament ? 'VERIF_MEDICAMENT' : 'VERIF_VEILLE',
-          statut: medicament ? 'VERIF_MEDICAMENT' : 'EN_ATTENTE',
-        });
-        setCreneaux([
-          ...(Array.isArray(medData) ? medData : []).map((p: any) => ligne(p, true)),
-          ...(Array.isArray(veilleData) ? veilleData : []).map((p: any) => ligne(p, false)),
-        ]);
+          sousType: 'VERIF_MEDICAMENT',
+          statut: 'VERIF_MEDICAMENT',
+        })));
       } else if (onglet === 'VERIFICATION_VEILLE') {
         // La vérification veille ne dépend plus d'un créneau planifié à une date précise : tout
         // patient dont la CPA a été validée ET dont les médicaments ont été vérifiés par
@@ -228,7 +221,9 @@ export default function RendezVousPage() {
       // Un patient en retard a par définition une date déjà passée : il ne correspondra jamais
       // au filtre "date du jour" et disparaîtrait sinon silencieusement (voir commentaire plus
       // haut sur creneauxAvecRetards) — on l'exempte donc de ce filtre de date.
-      filtres = filtres.filter((c: any) => c.enRetard || (c.dateIntervention && new Date(c.dateIntervention).toLocaleDateString('sv-SE') === selectedDate));
+      // Idem pour une date d'intervention déjà passée (même si le calcul des retards n'a pas encore
+      // répondu) ou absente : la vérification reste à faire, elle doit rester visible (16/12).
+      filtres = filtres.filter((c: any) => c.enRetard || !c.dateIntervention || new Date(c.dateIntervention).toLocaleDateString('sv-SE') <= selectedDate);
     }
     const q = recherche.trim().toLowerCase();
     if (!q) return filtres;
@@ -297,7 +292,7 @@ export default function RendezVousPage() {
           <div>
             <h1 className="text-[22px] font-extrabold text-[#0F172A] leading-tight">Fil de travail</h1>
             <p className="text-[13px] text-[#64748B] mt-0.5 capitalize">
-              {onglet === 'APRES_CPA' ? 'CPA validée : médicaments à prescrire ou vérification veille à faire' : onglet === 'VERIFICATION_VEILLE' ? 'Tous les patients CPA validée, en attente de vérification' : voirTousCpa ? 'Toutes les CPA : en retard, aujourd\'hui et à venir' : formaterDate(selectedDate)}
+              {onglet === 'APRES_CPA' ? 'CPA validée : médicaments à prescrire par l\'anesthésiste' : onglet === 'VERIFICATION_VEILLE' ? 'Tous les patients CPA validée, en attente de vérification' : voirTousCpa ? 'Toutes les CPA : en retard, aujourd\'hui et à venir' : formaterDate(selectedDate)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -394,7 +389,7 @@ export default function RendezVousPage() {
         )}
 
         {/* Vérifications la veille à faire : total + prochaine, avec un bouton pour tout voir. */}
-        {onglet === 'VERIFICATION_VEILLE' && alerteVerif && alerteVerif.total > 0 && (
+        {onglet === 'VERIFICATION_VEILLE' && alerteVerif && alerteVerif.total > 0 && (voirTousCpa || creneauxFiltres.length < alerteVerif.total) && (
           <div className="px-4 py-3 bg-amber-50 border border-amber-100 rounded-2xl text-[13px] text-amber-800 flex flex-wrap items-center justify-between gap-3">
             <span className="flex items-center gap-2 font-medium">
               <Icone nom="event_available" className="text-[17px]" />
