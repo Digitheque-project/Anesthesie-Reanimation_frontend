@@ -60,7 +60,7 @@ export default function SommaireCpa() {
       aria-label="Sections de la consultation"
       // top-16 (64px) = hauteur du TopBar collant (h-16, voir app/bloc/layout.tsx) : le sommaire
       // se loge juste en dessous au lieu d'être à moitié recouvert par le TopBar (z-40).
-      className="sticky top-16 z-30 -mx-4 px-4 py-2 bg-surface-container-lowest/95 backdrop-blur-sm border-b border-outline-variant/20 shadow-sm"
+      className="sticky top-[calc(4rem+var(--hauteur-alarme,0px))] z-30 -mx-4 px-4 py-2 bg-surface-container-lowest/95 backdrop-blur-sm border-b border-outline-variant/20 shadow-sm"
     >
       {/* Les onglets passent à la ligne suivante dès qu'ils ne tiennent plus (flex-wrap) au lieu
           de défiler sur une seule ligne à scrollbar masquée : tous les onglets restent visibles

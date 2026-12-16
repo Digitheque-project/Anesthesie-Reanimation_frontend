@@ -1495,7 +1495,7 @@ function ConsultationCpaPageContent() {
             Conclusion, là où une prescription complémentaire est le plus susceptible d'être
             nécessaire. top-36 (144px) pour rester sous le TopBar fixe (~96px) ET le sommaire
             sticky de la CPA (~50px), même valeur que le scroll-mt-36 utilisé sur les ancres. */}
-        <div className="w-full lg:w-80 lg:sticky lg:top-36 space-y-2">
+        <div className="w-full lg:w-80 lg:sticky lg:top-[calc(9rem+var(--hauteur-alarme,0px))] space-y-2">
           <section className={`rounded-2xl p-5 shadow-lg overflow-hidden ${peutDeciderAptitudeCpa ? 'bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-indigo-500/40' : 'bg-surface-container-lowest text-on-surface-variant'}`}>
             <div className="flex items-center gap-2 mb-2">
               <Icone nom="edit_note" className="text-2xl" style={peutDeciderAptitudeCpa ? { fontVariationSettings: "'FILL' 1" } : undefined} />

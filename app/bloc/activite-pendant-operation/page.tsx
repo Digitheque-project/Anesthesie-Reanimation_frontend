@@ -180,7 +180,7 @@ function ActivitePendantOperationPageContent() {
   return (
     <main className="flex flex-col">
       {/* TopAppBar */}
-      <header className="sticky top-16 bg-white/80 backdrop-blur-xl z-30 shrink-0 border-b border-surface-container-highest shadow-sm flex justify-between items-center w-full px-6 py-2">
+      <header className="sticky top-[calc(4rem+var(--hauteur-alarme,0px))] bg-white/80 backdrop-blur-xl z-30 shrink-0 border-b border-surface-container-highest shadow-sm flex justify-between items-center w-full px-6 py-2">
         <div className="flex items-center gap-6">
           <BackButton />
           <div className="h-10 w-px bg-surface-container-highest"></div>

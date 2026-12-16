@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { navItems } from '@/components/bloc/layout/Sidebar'
 import { RoleClinique } from '@/lib/auth/role-clinique'
@@ -48,10 +48,25 @@ export default function AlarmeSurveillance() {
     return demarrerAlarmeRepetee()
   }, [sonne])
 
+  // Hauteur du bandeau publiée en variable CSS (--hauteur-alarme) : les barres
+  // collantes des pages (onglets CPA, en-tête per-opératoire…) se placent
+  // juste en dessous au lieu de le recouvrir.
+  const refBandeau = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const racine = document.documentElement
+    const el = refBandeau.current
+    if (!sonne || !el) { racine.style.setProperty('--hauteur-alarme', '0px'); return }
+    const maj = () => racine.style.setProperty('--hauteur-alarme', `${el.offsetHeight}px`)
+    maj()
+    const obs = new ResizeObserver(maj)
+    obs.observe(el)
+    return () => { obs.disconnect(); racine.style.setProperty('--hauteur-alarme', '0px') }
+  }, [sonne, echues.length])
+
   if (!sonne) return null
 
   return (
-    <div className="sticky top-16 z-30 space-y-1 border-b border-red-200 bg-red-50 px-4 py-2" role="alert">
+    <div ref={refBandeau} className="sticky top-16 z-[35] space-y-1 border-b border-red-200 bg-red-50 px-4 py-2" role="alert">
       {echues.map((s) => (
         <div key={s.activiteId} className="flex flex-wrap items-center gap-3">
           <Icone nom="notifications_active" className="text-[18px] text-red-600" />
