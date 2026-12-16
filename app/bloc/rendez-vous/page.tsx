@@ -204,13 +204,16 @@ export default function RendezVousPage() {
   // app/bloc/rapports/page.tsx.
   const creneauxFiltres = useMemo(() => {
     let filtres = creneauxAvecRetards;
-    if (onglet === 'VERIFICATION_VEILLE' && !voirTousCpa && selectedDate) {
-      // Un patient en retard a par définition une date déjà passée : il ne correspondra jamais
-      // au filtre "date du jour" et disparaîtrait sinon silencieusement (voir commentaire plus
-      // haut sur creneauxAvecRetards) — on l'exempte donc de ce filtre de date.
-      // Idem pour une date d'intervention déjà passée (même si le calcul des retards n'a pas encore
-      // répondu) ou absente : la vérification reste à faire, elle doit rester visible (16/12).
-      filtres = filtres.filter((c: any) => c.enRetard || !c.dateIntervention || new Date(c.dateIntervention).toLocaleDateString('sv-SE') <= selectedDate);
+    if ((onglet === 'VERIFICATION_VEILLE' || onglet === 'APRES_CPA') && !voirTousCpa && selectedDate) {
+      // Filtre par date (16/12/2026) : seuls les patients opérés le jour choisi, plus ceux
+      // déjà en retard (date passée, à traiter quoi qu'il arrive) et ceux sans date (qu'aucun
+      // jour ne pourrait faire apparaître). « Voir tout » lève le filtre.
+      const aujourdhui = new Date().toLocaleDateString('sv-SE');
+      filtres = filtres.filter((c: any) => {
+        if (c.enRetard || !c.dateIntervention) return true;
+        const jour = new Date(c.dateIntervention).toLocaleDateString('sv-SE');
+        return jour === selectedDate || jour < aujourdhui;
+      });
     }
     const q = recherche.trim().toLowerCase();
     if (!q) return filtres;
