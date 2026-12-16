@@ -12,9 +12,12 @@ import { useRefetchOnRealtimeUpdate } from '@/lib/hooks/useRefetchOnRealtimeUpda
 import { Icone } from '@/components/ui/Icone';
 import { patientsUrgentsEnAttenteCpa } from '@/lib/notifications/urgents-cpa';
 
-type Onglet = 'CPA' | 'APRES_CPA' | 'VERIFICATION_VEILLE';
+type Onglet = 'TOUS' | 'CPA' | 'APRES_CPA' | 'VERIFICATION_VEILLE';
 
 const ONGLETS: { type: Onglet; label: string; icone: string; actionLabel: string; cible: string }[] = [
+  // Vue d'ensemble (16/12/2026) : les trois listes ci-dessous réunies, chaque ligne gardant
+  // son action propre (CPA, médicaments, vérification veille).
+  { type: 'TOUS', label: 'Tous', icone: 'view_list', actionLabel: '', cible: '/bloc/consultation-cpa' },
   { type: 'CPA', label: 'Rendez-vous CPA', icone: 'stethoscope', actionLabel: 'Réaliser CPA', cible: '/bloc/consultation-cpa' },
   // Médicaments à prescrire par l'anesthésiste (CPA validée), avant la vérification veille.
   { type: 'APRES_CPA', label: 'Médicaments à prescrire', icone: 'medication', actionLabel: 'Prescrire les médicaments', cible: '/bloc/consultation-cpa' },
@@ -28,7 +31,7 @@ let derniersRetards: Retards | null = null;
 
 export default function RendezVousPage() {
   const router = useRouter();
-  const [onglet, setOnglet] = useState<Onglet>('CPA');
+  const [onglet, setOnglet] = useState<Onglet>('TOUS');
   const [selectedDate, setSelectedDate] = useState(new Date().toLocaleDateString('sv-SE'));
   const [creneaux, setCreneaux] = useState<any[]>([]);
   // Retards : CPA/vérification veille/opération dont la date prévue est dépassée sans que
@@ -105,13 +108,28 @@ export default function RendezVousPage() {
   const charger = async () => {
     if (!aDejaCharge.current) setLoading(true);
     try {
-      if (onglet === 'CPA') {
+      if (onglet === 'TOUS') {
+        const [cpa, med, veille] = await Promise.all([lignesCpa(), lignesMedicaments(), lignesVeille()]);
+        setCreneaux([...cpa, ...med, ...veille]);
+      } else if (onglet === 'CPA') {
+        setCreneaux(await lignesCpa());
+      } else if (onglet === 'APRES_CPA') {
+        setCreneaux(await lignesMedicaments());
+      } else if (onglet === 'VERIFICATION_VEILLE') {
+        setCreneaux(await lignesVeille());
+      }
+    } catch (err) { console.error(err); }
+    finally { aDejaCharge.current = true; setLoading(false); }
+  };
+
+  const lignesCpa = async (): Promise<any[]> => {
+      {
         // Rendez-vous CPA planifiés : patient normal dont la CPA reste réellement à faire
         // (statut EN_ATTENTE_CPA) — date sélectionnée, ou "tous les rendez-vous à venir" quand
         // voirTousCpa est actif.
         const data = voirTousCpa
           ? await planningService.getCpaAVenir()
-          : await planningService.getJour(selectedDate, onglet);
+          : await planningService.getJour(selectedDate, 'CPA');
         const rows = (Array.isArray(data) ? data : []).filter((c: any) =>
           (c.patient?.niveauUrgence ?? 'NORMAL') === 'NORMAL' && c.patient?.statut === 'EN_ATTENTE_CPA'
         );
@@ -135,12 +153,16 @@ export default function RendezVousPage() {
           sousType: 'VPA_URGENTE',
           statut: 'VPA_URGENTE',
         }));
-        setCreneaux([...urgentRows, ...rows]);
-      } else if (onglet === 'APRES_CPA') {
+        return [...urgentRows, ...rows];
+      }
+  };
+
+  const lignesMedicaments = async (): Promise<any[]> => {
+      {
         // Médicaments d'anesthésie à prescrire/vérifier par l'anesthésiste (CPA validée,
         // statut CPA_REALISE). La vérification veille garde son propre onglet (demande 16/12).
         const { data: medData } = await patientService.getAll({ statut: 'CPA_REALISE', niveauUrgence: 'NORMAL', limite: 200 });
-        setCreneaux((Array.isArray(medData) ? medData : []).map((p: any) => ({
+        return ((Array.isArray(medData) ? medData : []).map((p: any) => ({
           id: `med-${p.patientId}`,
           heureDebut: null,
           dateIntervention: p.dateIntervention || null,
@@ -151,7 +173,11 @@ export default function RendezVousPage() {
           sousType: 'VERIF_MEDICAMENT',
           statut: 'VERIF_MEDICAMENT',
         })));
-      } else if (onglet === 'VERIFICATION_VEILLE') {
+      }
+  };
+
+  const lignesVeille = async (): Promise<any[]> => {
+      {
         // La vérification veille ne dépend plus d'un créneau planifié à une date précise : tout
         // patient dont la CPA a été validée ET dont les médicaments ont été vérifiés par
         // l'anesthésiste (statut EN_ATTENTE_VERIFICATION_VEILLE, apte, non urgent — sans objet
@@ -166,12 +192,11 @@ export default function RendezVousPage() {
           type: 'VERIFICATION_VEILLE',
           chirurgien: p.chirurgien_nom ? { nom: p.chirurgien_nom } : null,
           estUrgence: false,
+          sousType: 'VERIF_VEILLE',
           statut: 'EN_ATTENTE',
         }));
-        setCreneaux(rows);
+        return rows;
       }
-    } catch (err) { console.error(err); }
-    finally { aDejaCharge.current = true; setLoading(false); }
   };
 
   // Un patient dont la CPA/vérification veille vient d'être traitée (depuis un autre onglet, ou
@@ -186,12 +211,16 @@ export default function RendezVousPage() {
   // sinon totalement tout ce qui est déjà passé (voir PlanningService.getProchainsRdvCpa), et un
   // rendez-vous manqué disparaissait donc silencieusement au lieu d'attirer l'attention.
   const creneauxAvecRetards = useMemo(() => {
-    if (onglet === 'CPA') {
+    if (onglet === 'CPA' || onglet === 'TOUS') {
       const idsDejaPresents = new Set(creneaux.map((c: any) => c.id));
       const retardsAAjouter = retards.cpaRetard
         .filter((c: any) => !idsDejaPresents.has(c.id))
         .map((c: any) => ({ ...c, enRetard: true }));
-      return [...retardsAAjouter, ...creneaux];
+      const idsVeilleEnRetard = new Set(retards.verificationVeilleRetard.map((p: any) => p.patientId));
+      const base = onglet === 'TOUS'
+        ? creneaux.map((c: any) => (c.type === 'VERIFICATION_VEILLE' && idsVeilleEnRetard.has(c.patient?.id) ? { ...c, enRetard: true } : c))
+        : creneaux;
+      return [...retardsAAjouter, ...base];
     }
     if (onglet === 'VERIFICATION_VEILLE') {
       const idsEnRetard = new Set(retards.verificationVeilleRetard.map((p: any) => p.patientId));
@@ -204,12 +233,14 @@ export default function RendezVousPage() {
   // app/bloc/rapports/page.tsx.
   const creneauxFiltres = useMemo(() => {
     let filtres = creneauxAvecRetards;
-    if ((onglet === 'VERIFICATION_VEILLE' || onglet === 'APRES_CPA') && !voirTousCpa && selectedDate) {
+    if ((onglet === 'VERIFICATION_VEILLE' || onglet === 'APRES_CPA' || onglet === 'TOUS') && !voirTousCpa && selectedDate) {
       // Filtre par date (16/12/2026) : seuls les patients opérés le jour choisi, plus ceux
       // déjà en retard (date passée, à traiter quoi qu'il arrive) et ceux sans date (qu'aucun
       // jour ne pourrait faire apparaître). « Voir tout » lève le filtre.
       const aujourdhui = new Date().toLocaleDateString('sv-SE');
       filtres = filtres.filter((c: any) => {
+        // Vue « Tous » : les rendez-vous CPA sont déjà ceux du jour choisi (filtrés au chargement).
+        if (c.type === 'CPA') return true;
         if (c.enRetard || !c.dateIntervention) return true;
         const jour = new Date(c.dateIntervention).toLocaleDateString('sv-SE');
         return jour === selectedDate || jour < aujourdhui;
@@ -485,7 +516,7 @@ export default function RendezVousPage() {
                             onClick={() => router.push(lienAction)}
                             className={`px-4 py-2 text-white rounded-xl text-[12px] font-bold transition-colors whitespace-nowrap shadow-sm ${vpa ? 'bg-red-600 hover:bg-red-700' : 'bg-[#006A8C] hover:bg-[#005a76]'}`}
                           >
-                            {vpa ? 'Faire la VPA' : c.sousType === 'VERIF_MEDICAMENT' ? 'Vérifier médicament' : ongletActif.actionLabel}
+                            {vpa ? 'Faire la VPA' : c.sousType === 'VERIF_MEDICAMENT' ? 'Vérifier médicament' : c.sousType === 'VERIF_VEILLE' ? 'Réaliser la vérification' : 'Réaliser CPA'}
                           </button>
                           <VoirDossierButton patientId={c.patient?.id} variant="icon" />
                         </div>
