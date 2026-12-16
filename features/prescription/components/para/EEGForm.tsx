@@ -29,6 +29,7 @@ export default function EEGForm({ patient, prescripteur }: Props) {
   const [alertes, setAlertes] = useState("");
   const [renseignements, setRenseignements] = useState("");
   const [remarques, setRemarques] = useState("");
+  const [medicamentsNeurologiques, setMedicamentsNeurologiques] = useState("");
   const [aeActuel, setAeActuel] = useState("");
   const [agePremiereCrise, setAgePremiereCrise] = useState("");
   const [dpm, setDpm] = useState("");
@@ -51,9 +52,9 @@ export default function EEGForm({ patient, prescripteur }: Props) {
 
   const isFormValid = !!renseignements.trim();
 
-  const { clearDraft } = useDraftPersistence<{ urgence: string; alertes: string; renseignements: string; remarques: string; aeActuel: string; agePremiereCrise: string; dpm: string; typeCrise: string; dateDerniereCrise: string }>(
+  const { clearDraft } = useDraftPersistence<{ urgence: string; alertes: string; renseignements: string; remarques: string; medicamentsNeurologiques: string; aeActuel: string; agePremiereCrise: string; dpm: string; typeCrise: string; dateDerniereCrise: string }>(
     `draft:eeg:${patient.id}`,
-    { urgence, alertes, renseignements, remarques, aeActuel, agePremiereCrise, dpm, typeCrise, dateDerniereCrise },
+    { urgence, alertes, renseignements, remarques, medicamentsNeurologiques, aeActuel, agePremiereCrise, dpm, typeCrise, dateDerniereCrise },
     { skip: !patient.id }
   );
 
@@ -63,7 +64,7 @@ export default function EEGForm({ patient, prescripteur }: Props) {
     setPatientId(patient.id);
     if (patientChanged) {
       const draftKey = `draft:eeg:${patient.id}`;
-      const draftData = loadDraft<{ urgence: string; alertes: string; renseignements: string; remarques: string; aeActuel: string; agePremiereCrise: string; dpm: string; typeCrise: string; dateDerniereCrise: string }>(draftKey);
+      const draftData = loadDraft<{ urgence: string; alertes: string; renseignements: string; remarques: string; medicamentsNeurologiques: string; aeActuel: string; agePremiereCrise: string; dpm: string; typeCrise: string; dateDerniereCrise: string }>(draftKey);
       if (draftData) {
         let savedAt: Date | null = null;
         try { const raw = localStorage.getItem(draftKey); if (raw) { const e = JSON.parse(raw); if (e?.savedAt) savedAt = new Date(e.savedAt); } } catch {}
@@ -73,6 +74,7 @@ export default function EEGForm({ patient, prescripteur }: Props) {
           if (draftData.alertes) setAlertes(draftData.alertes);
           if (draftData.renseignements) setRenseignements(draftData.renseignements);
           if (draftData.remarques) setRemarques(draftData.remarques);
+          if (draftData.medicamentsNeurologiques) setMedicamentsNeurologiques(draftData.medicamentsNeurologiques);
           if (draftData.aeActuel) setAeActuel(draftData.aeActuel);
           if (draftData.agePremiereCrise) setAgePremiereCrise(draftData.agePremiereCrise);
           if (draftData.dpm) setDpm(draftData.dpm);
@@ -92,12 +94,12 @@ export default function EEGForm({ patient, prescripteur }: Props) {
   async function handleSubmit() {
     setLoading(true); setApiError("");
     try {
-      const prescriptionData = { patientId: patient.id, prescripteurId: prescripteur.id, urgence, alertes, renseignements, remarques, aeActuel, agePremiereCrise, dpm, typeCrise, dateDerniereCrise: dateDerniereCrise ? new Date(dateDerniereCrise).toISOString() : null, nomMedecinPrescripteur: nomMedecin, numeroONM: numeroONM, patientNom: patient.nom, patientPrenom: patient.prenom, prescripteurNom: prescripteur.nom, prescripteurPrenom: prescripteur.prenom, prescripteurService: prescripteur.service };
+      const prescriptionData = { patientId: patient.id, prescripteurId: prescripteur.id, urgence, alertes, renseignements, remarques, medicamentsNeurologiques, aeActuel, agePremiereCrise, dpm, typeCrise, dateDerniereCrise: dateDerniereCrise ? new Date(dateDerniereCrise).toISOString() : null, nomMedecinPrescripteur: nomMedecin, numeroONM: numeroONM, patientNom: patient.nom, patientPrenom: patient.prenom, prescripteurNom: prescripteur.nom, prescripteurPrenom: prescripteur.prenom, prescripteurService: prescripteur.service };
 
       addToPanier('eeg', 'Prescription EEG', prescriptionData);
       clearDraft();
 
-      setShowValidationPopup(true); setUrgence("NORMAL"); setAlertes(""); setRenseignements(""); setRemarques(""); setAeActuel(""); setAgePremiereCrise(""); setDpm(""); setTypeCrise(""); setDateDerniereCrise("");
+      setShowValidationPopup(true); setUrgence("NORMAL"); setAlertes(""); setRenseignements(""); setRemarques(""); setMedicamentsNeurologiques(""); setAeActuel(""); setAgePremiereCrise(""); setDpm(""); setTypeCrise(""); setDateDerniereCrise("");
     } catch { setApiError("Erreur lors de l'envoi."); }
     finally { setLoading(false); }
   }
@@ -120,6 +122,10 @@ export default function EEGForm({ patient, prescripteur }: Props) {
               <div><label className="lbl">Type de crise</label><input type="text" value={typeCrise} onChange={e => setTypeCrise(e.target.value)} placeholder="Ex: Généralisée tonico-clonique" /></div>
               <div><label className="lbl">Date dernière crise</label><input type="date" value={dateDerniereCrise} onChange={e => setDateDerniereCrise(e.target.value)} /></div>
             </div>
+          </div>
+          <div className="card" style={{ padding: 12 }}>
+            <label className="lbl">Médicaments neurologiques</label>
+            <textarea rows={2} value={medicamentsNeurologiques} onChange={e => setMedicamentsNeurologiques(e.target.value)} placeholder="Médicaments pris par le patient (nom, dose, fréquence)..." />
           </div>
           <div className="card" style={{ padding: 12 }}>
             <label className="lbl">Remarques</label>
