@@ -146,6 +146,9 @@ function ConsultationCpaPageContent() {
   // qui concerne la CPA elle-même (à refaire), pas l'opération.
   const [decisionOperation, setDecisionOperation] = useState<'RETENUE' | 'REPORTEE' | 'REFUSEE' | ''>('');
   const [motifRefus, setMotifRefus] = useState('');
+  // Major ou anesthésiste qui valide la CPA à la place du professeur (Responsable CPA) :
+  // non bloqué, mais il doit expliquer pourquoi.
+  const [motifValidationAutre, setMotifValidationAutre] = useState('');
   // Date à laquelle la CPA sera refaite (decision === REPORT) — distincte de dateVPA
   // (vérification veille, uniquement pour un patient déjà déclaré APTE) : posée par qui décide
   // le report (Respo CPA/Major, ou l'anesthésiste s'il réalise seul sa CPA), pas réservée à
@@ -550,6 +553,9 @@ function ConsultationCpaPageContent() {
       if ((decision === 'INAPTE' || decision === 'REPORT') && !motifRefus.trim()) {
         alert(`❌ Le motif ${decision === 'INAPTE' ? 'du refus' : 'du report'} est obligatoire`); return;
       }
+      if (!estResponsableCpa && !motifValidationAutre.trim()) {
+        alert('❌ Indiquez pourquoi vous validez cette CPA à la place du Responsable CPA (professeur)'); return;
+      }
     } else {
       // Deuxième étape : l'anesthésiste complète la CPA déjà remplie par le Major/Responsable CPA.
       if (!peutEditerMedicamentsEtVpa) { alert("❌ Seul l'anesthésiste peut compléter les médicaments et la date de vérification veille"); return; }
@@ -641,7 +647,7 @@ function ConsultationCpaPageContent() {
           // lui-même qui soumet la fiche.
           validationProfInformelle: estResponsableCpa
             ? undefined
-            : 'Validation obtenue par téléphone auprès du Responsable CPA',
+            : `Validée par ${roleName || 'un autre intervenant'} à la place du Responsable CPA — motif : ${motifValidationAutre.trim()}`,
           traitementEnCours: form.traitementEnCours || undefined,
           conclusion: form.conclusion || undefined,
           recommandationsProtocole: form.recommandationsProtocole || undefined,
@@ -885,6 +891,7 @@ function ConsultationCpaPageContent() {
           { label: 'Conclusion', valeur: form.conclusion },
           { label: 'Décision', valeur: decision ? decisionLabel[decision] : '' },
           { label: 'Motif', valeur: motifRefus },
+          { label: 'Validée à la place du Responsable CPA — motif', valeur: estResponsableCpa ? '' : motifValidationAutre },
         ],
       },
     ];
@@ -1813,10 +1820,17 @@ function ConsultationCpaPageContent() {
                     </div>
                   </div>
                 )}
-                {/* Pas de saisie manuelle ici : quand ce n'est pas le Responsable CPA qui soumet
-                    la fiche, la validation téléphonique du Responsable CPA est actée
-                    automatiquement à l'enregistrement (voir handleValider) — aucun workflow
-                    d'approbation à gérer sur la plateforme. */}
+                {/* Major ou anesthésiste à la place du professeur : non bloqué, motif obligatoire. */}
+                {!estResponsableCpa && !cpaDejaRemplie && peutEditerExamenEtDecision && (
+                  <div className="mt-3">
+                    <label className="text-xs font-bold text-amber-800 block mb-1">
+                      Motif de la validation à la place du Responsable CPA (professeur) *
+                    </label>
+                    <textarea value={motifValidationAutre} onChange={e => setMotifValidationAutre(e.target.value)}
+                      className="w-full h-20 bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm focus:ring-2 focus:ring-amber-300 outline-none"
+                      placeholder="Ex : professeur absent ce jour, accord donné par téléphone ; urgence opératoire..." />
+                  </div>
+                )}
               </div>
             </div>
           </div>

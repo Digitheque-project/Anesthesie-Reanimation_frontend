@@ -119,7 +119,7 @@ export function CrOperatoireTab({ patientId }: { patientId: string }) {
           {nomDe(p.chirurgien) && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#475569]">Chirurgien : {nomDe(p.chirurgien)}</span>}
           {nomDe(p.anesthesiste) && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#475569]">Anesthésiste : {nomDe(p.anesthesiste)}</span>}
         </div>
-        <Bloc titre="Compte-rendu de l'intervention" icone="description"><Texte v={p.compteRenduIntervention} /></Bloc>
+        <Bloc titre="Protocole chirurgical" icone="description"><Texte v={p.compteRenduIntervention} /></Bloc>
         <Bloc titre="Compte-rendu anesthésique" icone="vaccines"><Texte v={p.compteRenduAnesthesique} /></Bloc>
         <Bloc titre="Personnel de l'intervention" icone="groups"><Texte v={p.personnelIntervention} /></Bloc>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

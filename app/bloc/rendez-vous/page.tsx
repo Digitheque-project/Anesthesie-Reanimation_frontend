@@ -12,10 +12,12 @@ import { useRefetchOnRealtimeUpdate } from '@/lib/hooks/useRefetchOnRealtimeUpda
 import { Icone } from '@/components/ui/Icone';
 import { patientsUrgentsEnAttenteCpa } from '@/lib/notifications/urgents-cpa';
 
-type Onglet = 'CPA' | 'VERIFICATION_VEILLE';
+type Onglet = 'CPA' | 'APRES_CPA' | 'VERIFICATION_VEILLE';
 
 const ONGLETS: { type: Onglet; label: string; icone: string; actionLabel: string; cible: string }[] = [
   { type: 'CPA', label: 'Rendez-vous CPA', icone: 'stethoscope', actionLabel: 'Réaliser CPA', cible: '/bloc/consultation-cpa' },
+  // Ensemble : médicaments à prescrire par l'anesthésiste (CPA validée) et vérification veille.
+  { type: 'APRES_CPA', label: 'Médicaments & vérification veille', icone: 'medication', actionLabel: 'Réaliser la vérification', cible: '/bloc/verification-veille' },
   { type: 'VERIFICATION_VEILLE', label: 'Vérification veille', icone: 'fact_check', actionLabel: 'Réaliser la vérification', cible: '/bloc/verification-veille' },
 ];
 
@@ -147,6 +149,28 @@ export default function RendezVousPage() {
           statut: 'VPA_URGENTE',
         }));
         setCreneaux([...urgentRows, ...medRows, ...rows]);
+      } else if (onglet === 'APRES_CPA') {
+        // Les deux attentes d'après CPA réunies : médicaments d'anesthésie à prescrire/vérifier
+        // (CPA_REALISE) puis vérification veille (EN_ATTENTE_VERIFICATION_VEILLE).
+        const [{ data: medData }, { data: veilleData }] = await Promise.all([
+          patientService.getAll({ statut: 'CPA_REALISE', niveauUrgence: 'NORMAL', limite: 200 }),
+          patientService.getAll({ statut: 'EN_ATTENTE_VERIFICATION_VEILLE', niveauUrgence: 'NORMAL', limite: 200 }),
+        ]);
+        const ligne = (p: any, medicament: boolean) => ({
+          id: `${medicament ? 'med' : 'veille'}-${p.patientId}`,
+          heureDebut: null,
+          dateIntervention: p.dateIntervention || null,
+          patient: { id: p.patientId, nom: p.nom, prenom: p.prenom, niveauUrgence: p.niveauUrgence, statut: p.statut },
+          type: medicament ? 'VERIFICATION_MEDICAMENTS' : 'VERIFICATION_VEILLE',
+          chirurgien: p.chirurgien_nom ? { nom: p.chirurgien_nom } : null,
+          estUrgence: false,
+          sousType: medicament ? 'VERIF_MEDICAMENT' : 'VERIF_VEILLE',
+          statut: medicament ? 'VERIF_MEDICAMENT' : 'EN_ATTENTE',
+        });
+        setCreneaux([
+          ...(Array.isArray(medData) ? medData : []).map((p: any) => ligne(p, true)),
+          ...(Array.isArray(veilleData) ? veilleData : []).map((p: any) => ligne(p, false)),
+        ]);
       } else if (onglet === 'VERIFICATION_VEILLE') {
         // La vérification veille ne dépend plus d'un créneau planifié à une date précise : tout
         // patient dont la CPA a été validée ET dont les médicaments ont été vérifiés par
@@ -273,7 +297,7 @@ export default function RendezVousPage() {
           <div>
             <h1 className="text-[22px] font-extrabold text-[#0F172A] leading-tight">Fil de travail</h1>
             <p className="text-[13px] text-[#64748B] mt-0.5 capitalize">
-              {onglet === 'VERIFICATION_VEILLE' ? 'Tous les patients CPA validée, en attente de vérification' : voirTousCpa ? 'Toutes les CPA : en retard, aujourd\'hui et à venir' : formaterDate(selectedDate)}
+              {onglet === 'APRES_CPA' ? 'CPA validée : médicaments à prescrire ou vérification veille à faire' : onglet === 'VERIFICATION_VEILLE' ? 'Tous les patients CPA validée, en attente de vérification' : voirTousCpa ? 'Toutes les CPA : en retard, aujourd\'hui et à venir' : formaterDate(selectedDate)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -446,7 +470,7 @@ export default function RendezVousPage() {
                   const vpa = c.sousType === 'VPA_URGENTE';
                   const lienAction = vpa
                     ? `/bloc/consultation-cpa?${new URLSearchParams({ patientId: String(c.patient?.id ?? ''), patientNom: nom, statut: 'STAT', ...(c.intervention ? { intervention: c.intervention } : {}) })}`
-                    : `${ongletActif.cible}?patientId=${c.patient?.id}&patientNom=${encodeURIComponent(nom)}`;
+                    : `${c.sousType === 'VERIF_MEDICAMENT' ? '/bloc/consultation-cpa' : c.sousType === 'VERIF_VEILLE' ? '/bloc/verification-veille' : ongletActif.cible}?patientId=${c.patient?.id}&patientNom=${encodeURIComponent(nom)}`;
                   return (
                     <tr key={c.id || i} className={`hover:bg-slate-50 transition-colors border-l-[6px] ${c.enRetard ? 'bg-red-50/40 border-l-red-400' : bordureUrgence[niveau]}`}>
                       <td className="px-5 py-3.5 text-[13px] font-bold text-slate-700 whitespace-nowrap">
@@ -483,7 +507,7 @@ export default function RendezVousPage() {
                             c.statut === 'TERMINE' ? 'bg-emerald-50 text-emerald-700' :
                             c.statut === 'VERIF_MEDICAMENT' || c.statut === 'EN_ATTENTE' ? 'bg-amber-50 text-amber-700' :
                             c.statut === 'VPA_URGENTE' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-[#64748B]'
-                          }`}>{c.statut === 'VERIF_MEDICAMENT' ? 'Médicaments à vérifier' : c.statut === 'EN_ATTENTE' ? 'En attente' : c.statut === 'VPA_URGENTE' ? 'VPA immédiate' : c.statut === 'PLANIFIE' ? 'Planifié' : (c.statut || '—')}</span>
+                          }`}>{c.statut === 'VERIF_MEDICAMENT' ? 'Médicaments à vérifier' : c.sousType === 'VERIF_VEILLE' ? 'Vérification veille à faire' : c.statut === 'EN_ATTENTE' ? 'En attente' : c.statut === 'VPA_URGENTE' ? 'VPA immédiate' : c.statut === 'PLANIFIE' ? 'Planifié' : (c.statut || '—')}</span>
                         </div>
                       </td>
                       <td className="px-5 py-3.5 text-center">

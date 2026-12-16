@@ -55,6 +55,8 @@ function ProtocoleAnesthesiquePageContent() {
   const [dateOperation, setDateOperation] = useState(new Date().toLocaleDateString('sv-SE'))
   const [compteRenduAnesthesique, setCompteRenduAnesthesique] = useState('')
   const [personnelIntervention, setPersonnelIntervention] = useState('')
+  // Protocole chirurgical (gestes réalisés par le chirurgien) : champ compteRenduIntervention du protocole.
+  const [protocoleChirurgical, setProtocoleChirurgical] = useState('')
   const [instructions, setInstructions] = useState<InstructionsPostOpData>(DEFAULT_INSTRUCTIONS_POST_OP)
   const [prescriptionsConjointes, setPrescriptionsConjointes] = useState(false)
   const [protocoleId, setProtocoleId] = useState<string | null>(null)
@@ -68,7 +70,7 @@ function ProtocoleAnesthesiquePageContent() {
 
   // Filet de sécurité contre la perte de saisie en cliquant "Retour" avant validation.
   const brouillonKey = patientId ? `protocole-anesthesique-brouillon:${patientId}` : null
-  const brouillonSnapshot = { dateOperation, compteRenduAnesthesique, personnelIntervention, instructions, prescriptionsConjointes }
+  const brouillonSnapshot = { dateOperation, compteRenduAnesthesique, protocoleChirurgical, personnelIntervention, instructions, prescriptionsConjointes }
   useDraftAutosave(brouillonKey, brouillonSnapshot)
   const [brouillonTrouve, setBrouillonTrouve] = useState<Brouillon<typeof brouillonSnapshot> | null>(null)
   useEffect(() => {
@@ -82,6 +84,7 @@ function ProtocoleAnesthesiquePageContent() {
     const d = brouillonTrouve.data
     setDateOperation(d.dateOperation)
     setCompteRenduAnesthesique(d.compteRenduAnesthesique)
+    setProtocoleChirurgical(d.protocoleChirurgical ?? '')
     setPersonnelIntervention(d.personnelIntervention)
     setInstructions(d.instructions)
     setPrescriptionsConjointes(d.prescriptionsConjointes)
@@ -100,6 +103,7 @@ function ProtocoleAnesthesiquePageContent() {
         setProtocoleId(existant.id)
         if (existant.compteRenduAnesthesique) setCompteRenduAnesthesique(existant.compteRenduAnesthesique)
         if (existant.personnelIntervention) setPersonnelIntervention(existant.personnelIntervention)
+        if (existant.compteRenduIntervention) setProtocoleChirurgical(existant.compteRenduIntervention)
         setInstructions(depuisProtocole(existant))
         setPrescriptionsConjointes(!!existant.prescriptionsConjointes)
       })
@@ -120,6 +124,7 @@ function ProtocoleAnesthesiquePageContent() {
       const payload = {
         patientId, dateOperation,
         compteRenduAnesthesique,
+        compteRenduIntervention: protocoleChirurgical,
         personnelIntervention,
         ...versPayloadProtocole(instructions),
         prescriptionsConjointes,
@@ -165,6 +170,7 @@ function ProtocoleAnesthesiquePageContent() {
       icone: 'clinical_notes',
       champs: [
         { label: 'Compte-rendu anesthésique', valeur: compteRenduAnesthesique },
+        { label: 'Protocole chirurgical', valeur: protocoleChirurgical },
         { label: "Personnel pendant l'intervention", valeur: personnelIntervention },
       ],
     },
@@ -235,6 +241,11 @@ function ProtocoleAnesthesiquePageContent() {
           <textarea className="w-full h-56 bg-white rounded-xl p-4 text-sm text-on-surface border resize-none leading-relaxed overflow-y-auto focus:ring-2 focus:ring-primary/20 focus:outline-none border-[#E2E8F0]"
             placeholder="Saisissez ici la technique d'anesthésie réalisée, les produits/doses administrés et les éventuels incidents per-opératoires..."
             value={compteRenduAnesthesique} onChange={e => setCompteRenduAnesthesique(e.target.value)}></textarea>
+
+          <label className="text-xs font-bold text-on-surface-variant mb-2 mt-4 block">Protocole chirurgical</label>
+          <textarea className="w-full h-40 bg-white rounded-xl p-4 text-sm text-on-surface border resize-none leading-relaxed overflow-y-auto focus:ring-2 focus:ring-primary/20 focus:outline-none border-[#E2E8F0]"
+            placeholder="Voie d'abord, gestes réalisés, constatations opératoires, incidents, fermeture, drainage..."
+            value={protocoleChirurgical} onChange={e => setProtocoleChirurgical(e.target.value)}></textarea>
 
           <label className="text-xs font-bold text-on-surface-variant mb-2 mt-4 block">Personnel pendant l'intervention</label>
           <textarea className="w-full h-24 bg-white rounded-xl p-4 text-sm text-on-surface border resize-none leading-relaxed overflow-y-auto focus:ring-2 focus:ring-primary/20 focus:outline-none border-[#E2E8F0]"

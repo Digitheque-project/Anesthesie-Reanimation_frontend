@@ -308,6 +308,12 @@ export default function ArchiveDetailPage() {
                       <p className="text-sm text-on-surface-variant leading-relaxed bg-violet-50/50 border border-violet-100 p-3 rounded-xl">{pr.compteRenduAnesthesique}</p>
                     </div>
                   )}
+                  {pr.compteRenduIntervention && (
+                    <div>
+                      <p className="text-[10px] font-bold text-primary uppercase tracking-wide mb-1">Protocole chirurgical</p>
+                      <p className="text-sm text-on-surface-variant leading-relaxed whitespace-pre-wrap bg-slate-50 border border-slate-200 p-3 rounded-xl">{pr.compteRenduIntervention}</p>
+                    </div>
+                  )}
                   <InstructionsPostOpDetail protocole={pr} />
                 </div>
               ))

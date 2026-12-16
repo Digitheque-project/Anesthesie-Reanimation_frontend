@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { navItems } from '@/components/bloc/layout/Sidebar'
 import { RoleClinique } from '@/lib/auth/role-clinique'
 import { useRole } from '@/lib/hooks/useRole'
@@ -18,11 +18,17 @@ export const lienSurveillance = (s: Surveillance) =>
 export const lieuSurveillance = (s: Surveillance) => (s.statut === 'EN_SALLE_REVEIL' ? 'Salle de réveil' : 'En opération')
 
 /** Surveillances échues pour le rôle connecté : celles des écrans auxquels il a accès. */
+// Pages de l'opération en cours : le personnel qui opère ne peut pas faire de surveillance,
+// et l'alerte (qui s'affichait sous le contenu) ne doit ni apparaître ni sonner.
+const PAGES_OPERATION = ['/bloc/arrivee-bloc', '/bloc/checklist-oms', '/bloc/activite-pendant-operation', '/bloc/apres-operation']
+
 export function useSurveillancesEchues() {
   const { role } = useRole()
+  const pathname = usePathname() || ''
   const surveillances = useSurveillances()
   // Le Responsable CPA ne surveille pas les opérés : ni alerte ni sonnerie pour lui.
   if (!role || role === RoleClinique.RESPONSABLE_CPA) return []
+  if (PAGES_OPERATION.some((p) => pathname.startsWith(p))) return []
   return surveillances.filter((s) => {
     const rubrique = s.statut === 'EN_SALLE_REVEIL' ? '/bloc/salle-de-reveil' : '/bloc/patient-du-jour'
     return estEchue(s) && !navItems.find((i) => i.href === rubrique)?.rolesExclus?.includes(role)
