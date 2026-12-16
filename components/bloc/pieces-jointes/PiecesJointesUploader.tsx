@@ -13,12 +13,14 @@ interface Props {
   value: PieceJointe[]
   onChange: (value: PieceJointe[]) => void
   disabled?: boolean
+  /** Libellé imposé (ex. « Autorisation d'opérer signée ») : pas de saisie de libellé. */
+  libelleFixe?: string
 }
 
 // Pièces jointes génériques (résultats d'examens scannés, autorisation d'opérer signée...) —
 // stockées sur le service externe "Upload" (voir lib/clinical/upload-api.ts). Réutilisable
 // partout où un enregistrement a besoin de fichiers joints (CPA en premier lieu).
-export default function PiecesJointesUploader({ value, onChange, disabled }: Props) {
+export default function PiecesJointesUploader({ value, onChange, disabled, libelleFixe }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [labelEnCours, setLabelEnCours] = useState('')
   const [envoiEnCours, setEnvoiEnCours] = useState(false)
@@ -29,7 +31,7 @@ export default function PiecesJointesUploader({ value, onChange, disabled }: Pro
   }
 
   const declencherSelection = () => {
-    if (!labelEnCours.trim()) { alert('Indiquez un libellé pour ce document avant de le sélectionner.'); return }
+    if (!libelleFixe && !labelEnCours.trim()) { alert('Indiquez un libellé pour ce document avant de le sélectionner.'); return }
     inputRef.current?.click()
   }
 
@@ -40,7 +42,7 @@ export default function PiecesJointesUploader({ value, onChange, disabled }: Pro
     setEnvoiEnCours(true)
     try {
       const { nomFichier } = await envoyerFichier(fichier)
-      onChange([...value, { label: labelEnCours.trim(), nomFichier }])
+      onChange([...value, { label: libelleFixe || labelEnCours.trim(), nomFichier }])
       setLabelEnCours('')
     } catch (err: any) {
       console.error(err)
@@ -114,13 +116,13 @@ export default function PiecesJointesUploader({ value, onChange, disabled }: Pro
       )}
       {!disabled && (
         <div className="flex gap-2">
-          <input type="text" value={labelEnCours} onChange={(e) => setLabelEnCours(e.target.value)}
+          {!libelleFixe && <input type="text" value={labelEnCours} onChange={(e) => setLabelEnCours(e.target.value)}
             placeholder="Libellé (ex. ECG, Radio pulmonaire...)"
-            className="flex-1 bg-white border rounded-xl px-3 py-2 text-sm border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20" />
+            className="flex-1 bg-white border rounded-xl px-3 py-2 text-sm border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20" />}
           <button type="button" onClick={declencherSelection} disabled={envoiEnCours}
             className="flex items-center gap-1.5 px-3 py-2 bg-primary/10 text-primary rounded-lg text-xs font-bold hover:bg-primary/20 disabled:opacity-50">
             <Icone nom="attach_file" className="text-base" />
-            {envoiEnCours ? 'Envoi...' : 'Joindre'}
+            {envoiEnCours ? 'Envoi...' : libelleFixe ? 'Importer le document (facultatif)' : 'Joindre'}
           </button>
           <input ref={inputRef} type="file" accept="image/*,application/pdf" className="hidden" onChange={gererSelection} />
         </div>

@@ -26,6 +26,11 @@ import { useDraftAutosave, chargerBrouillon, effacerBrouillon, type Brouillon } 
 import { Icone } from '@/components/ui/Icone';
 import { succes } from '@/lib/succes';
 import { NumberInput } from "@/components/ui/NumberInput";
+import PiecesJointesUploader from '@/components/bloc/pieces-jointes/PiecesJointesUploader';
+
+// Document scanné de l'autorisation d'opérer : rangé dans les pièces jointes de la CPA.
+const LIBELLE_AUTORISATION_OPERER = "Autorisation d'opérer signée";
+const GROUPES_SANGUINS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 export default function ConsultationCpaPage() {
   return (
@@ -1242,6 +1247,16 @@ function ConsultationCpaPageContent() {
                         <input disabled={!peutEditerExamenEtDecision} checked={form.autorisationOpererSignee === false} onChange={() => setForm(f => ({ ...f, autorisationOpererSignee: false }))} className="hidden" name="autorisationOpererSignee" type="radio" />NON
                       </label>
                     </div>
+                    {/* Autorisation signée : import facultatif du document scanné, relu dans l'archive
+                        (rangé dans les pièces jointes de la CPA sous un libellé fixe). */}
+                    {form.autorisationOpererSignee === true && (
+                      <PiecesJointesUploader
+                        libelleFixe={LIBELLE_AUTORISATION_OPERER}
+                        disabled={!peutEditerExamenEtDecision}
+                        value={form.piecesJointes.filter(p => p.label === LIBELLE_AUTORISATION_OPERER)}
+                        onChange={v => setForm(f => ({ ...f, piecesJointes: [...f.piecesJointes.filter(p => p.label !== LIBELLE_AUTORISATION_OPERER), ...v] }))}
+                      />
+                    )}
                   </div>
                 </div>
               </div>
@@ -1341,9 +1356,10 @@ function ConsultationCpaPageContent() {
             <div className="border-t border-outline-variant/20 pt-3 space-y-2">
               <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant">Groupe sanguin</label>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                <div><label className="text-[10px] font-bold block mb-1">Groupe (A/B/AB/O)</label>
+                <div><label className="text-[10px] font-bold block mb-1">Groupe et rhésus</label>
                   <select disabled={!peutEditerExamenEtDecision} value={form.groupeSanguinCpaGroupe} onChange={setField('groupeSanguinCpaGroupe')} className="w-full bg-white border rounded-xl p-2 text-sm disabled:opacity-60 border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20">
-                    <option value="">—</option><option>A</option><option>B</option><option>AB</option><option>O</option>
+                    <option value="">—</option>{GROUPES_SANGUINS.map(g => <option key={g}>{g}</option>)}
+                    {form.groupeSanguinCpaGroupe && !GROUPES_SANGUINS.includes(form.groupeSanguinCpaGroupe) && <option>{form.groupeSanguinCpaGroupe}</option>}
                   </select>
                 </div>
                 <div><label className="text-[10px] font-bold block mb-1">Phénotype</label><input disabled={!peutEditerExamenEtDecision} value={form.groupeSanguinCpaPhenotype} onChange={setField('groupeSanguinCpaPhenotype')} className="w-full bg-white border rounded-xl p-2 text-sm disabled:opacity-60 border-[#E2E8F0] focus:outline-none focus:ring-2 focus:ring-[#006A8C]/20" /></div>
