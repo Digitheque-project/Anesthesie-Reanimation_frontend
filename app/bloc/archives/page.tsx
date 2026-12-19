@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { Fragment, useState, useEffect, useMemo } from 'react'
+import { regrouperParPatient } from '@/lib/regrouperParPatient'
 import { useRouter } from 'next/navigation'
 import { patientService } from '@/lib/api'
 import { apiClient } from '@/lib/api/client'
@@ -181,6 +182,22 @@ export default function ArchivesPage() {
     }
   }
 
+  // Une seule archive par patient (19/12/2026) : chaque prise en charge du Bloc
+  // a la clé « <patient>~N » ; on regroupe sur le patient, la plus récente en
+  // tête, les précédentes se déplient ; patients du plus récent au plus ancien.
+  const groupesPatients = useMemo(
+    () => regrouperParPatient(patients, (p: any) => String(p.patientId ?? p.id ?? '').split('~')[0] || null, (p: any) => p.dateIntervention || p.updatedAt),
+    [patients],
+  )
+  const [ouverts, setOuverts] = useState<Set<string>>(new Set())
+  const basculer = (cle: string) =>
+    setOuverts(o => {
+      const n = new Set(o)
+      if (n.has(cle)) n.delete(cle)
+      else n.add(cle)
+      return n
+    })
+
   const demandesFiltrees = useMemo(() => {
     let filtered = demandes
     if (filtreStatutDemande !== 'Tous') filtered = filtered.filter((d: any) => d.statut === filtreStatutDemande)
@@ -192,6 +209,10 @@ export default function ArchivesPage() {
     if (dateFin) filtered = filtered.filter((d: any) => new Date(d.updatedAt || d.createdAt) <= new Date(dateFin))
     return filtered
   }, [demandes, filtreStatutDemande, recherche, dateDebut, dateFin])
+  const groupesDemandes = useMemo(
+    () => regrouperParPatient(demandesFiltrees, (d: any) => d.patientId, (d: any) => d.updatedAt || d.createdAt),
+    [demandesFiltrees],
+  )
 
   // Récupère l'ensemble des patients archivés correspondant aux filtres (pas seulement la page
   // affichée), pour les exports Excel/CSV/PDF/impression du tableau complet.
@@ -406,15 +427,30 @@ export default function ArchivesPage() {
                   <tr><td colSpan={8} className="px-6 py-12 text-center text-on-surface-variant">Chargement...</td></tr>
                 ) : patients.length === 0 ? (
                   <tr><td colSpan={8} className="px-6 py-12 text-center text-on-surface-variant">Aucun patient archivé</td></tr>
-                ) : patients.map(p => (
-                  <tr key={p.id} className="hover:bg-surface-container-low transition-colors group cursor-pointer" onClick={() => router.push(`/bloc/archives/${p.id}`)}>
+                ) : groupesPatients.map(g => (
+                  <Fragment key={g.cle}>
+                  {(ouverts.has(g.cle) ? g.elements : [g.derniere]).map((p: any, i: number) => (
+                  <tr key={p.id} className={`hover:bg-surface-container-low transition-colors group cursor-pointer ${i > 0 ? 'bg-[#F8FAFC]' : ''}`} onClick={() => router.push(`/bloc/archives/${p.id}`)}>
                     <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${p.sexe === 'F' ? 'bg-pink-100 text-pink-600' : 'bg-blue-100 text-blue-600'}`}>
-                          <Icone nom="person" className="text-[18px]" />
+                      {i === 0 ? (
+                        <div className="flex items-center gap-3">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center ${p.sexe === 'F' ? 'bg-pink-100 text-pink-600' : 'bg-blue-100 text-blue-600'}`}>
+                            <Icone nom="person" className="text-[18px]" />
+                          </div>
+                          <div>
+                            <span className="text-sm font-bold text-on-surface block">{formaterNomPatient(p)}</span>
+                            {g.elements.length > 1 && (
+                              <button type="button" onClick={e => { e.stopPropagation(); basculer(g.cle) }}
+                                className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#E0F2FE] px-2 py-0.5 text-[10px] font-bold text-[#006A8C]">
+                                <Icone nom={ouverts.has(g.cle) ? 'expand_less' : 'expand_more'} className="text-sm" />
+                                {g.elements.length} passages
+                              </button>
+                            )}
+                          </div>
                         </div>
-                        <span className="text-sm font-bold text-on-surface">{formaterNomPatient(p)}</span>
-                      </div>
+                      ) : (
+                        <span className="pl-11 text-xs text-on-surface-variant">↳ passage précédent</span>
+                      )}
                     </td>
                     <td className="px-6 py-4 text-center">
                       <span className={`px-2 py-1 rounded text-[10px] font-bold ${p.sexe === 'F' ? 'bg-pink-100 text-pink-700' : 'bg-blue-100 text-blue-700'}`}>
@@ -455,6 +491,8 @@ export default function ArchivesPage() {
                       </div>
                     </td>
                   </tr>
+                  ))}
+                  </Fragment>
                 ))}
                 {loadingPlus && (
                   <tr><td colSpan={8} className="px-6 py-4 text-center text-xs text-on-surface-variant">
@@ -469,7 +507,7 @@ export default function ArchivesPage() {
           </div>
           <div className="px-6 py-4 bg-surface-container-low print:hidden">
             <p className="text-xs font-medium text-on-surface-variant">
-              Affichage de <span className="font-bold">{patients.length}</span> sur <span className="font-bold">{total}</span> patients archivés
+              <span className="font-bold">{groupesPatients.length}</span> patient{groupesPatients.length > 1 ? 's' : ''} · affichage de <span className="font-bold">{patients.length}</span> passage{patients.length > 1 ? 's' : ''} sur <span className="font-bold">{total}</span>
               {hasMore && !loadingPlus && <span className="italic"> — faites défiler pour en voir plus</span>}
             </p>
           </div>
@@ -496,17 +534,32 @@ export default function ArchivesPage() {
                   <tr><td colSpan={6} className="px-6 py-12 text-center text-on-surface-variant">Chargement...</td></tr>
                 ) : demandesFiltrees.length === 0 ? (
                   <tr><td colSpan={6} className="px-6 py-12 text-center text-on-surface-variant">Aucune demande de CPA externe traitée</td></tr>
-                ) : demandesFiltrees.map((d: any) => {
+                ) : groupesDemandes.map(g => (
+                  <Fragment key={`d-${g.cle}`}>
+                  {(ouverts.has(`d-${g.cle}`) ? g.elements : [g.derniere]).map((d: any, i: number) => {
                   const info = STATUT_DEMANDE_INFO[d.statut] || { style: 'bg-surface-variant text-on-surface-variant', label: d.statut, icon: 'help' }
                   return (
-                    <tr key={d.id} className="hover:bg-surface-container-low transition-colors group cursor-pointer" onClick={() => router.push(`/bloc/demande-cpa-externe/${d.id}`)}>
+                    <tr key={d.id} className={`hover:bg-surface-container-low transition-colors group cursor-pointer ${i > 0 ? 'bg-[#F8FAFC]' : ''}`} onClick={() => router.push(`/bloc/demande-cpa-externe/${d.id}`)}>
                       <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full flex items-center justify-center bg-violet-100 text-violet-600">
-                            <Icone nom="person" className="text-[18px]" />
+                        {i === 0 ? (
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full flex items-center justify-center bg-violet-100 text-violet-600">
+                              <Icone nom="person" className="text-[18px]" />
+                            </div>
+                            <div>
+                              <span className="text-sm font-bold text-on-surface block">{formaterNomPatient(d)}</span>
+                              {g.elements.length > 1 && (
+                                <button type="button" onClick={e => { e.stopPropagation(); basculer(`d-${g.cle}`) }}
+                                  className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#E0F2FE] px-2 py-0.5 text-[10px] font-bold text-[#006A8C]">
+                                  <Icone nom={ouverts.has(`d-${g.cle}`) ? 'expand_less' : 'expand_more'} className="text-sm" />
+                                  {g.elements.length} demandes
+                                </button>
+                              )}
+                            </div>
                           </div>
-                          <span className="text-sm font-bold text-on-surface">{formaterNomPatient(d)}</span>
-                        </div>
+                        ) : (
+                          <span className="pl-11 text-xs text-on-surface-variant">↳ demande précédente</span>
+                        )}
                       </td>
                       <td className="px-6 py-4 text-sm">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold bg-blue-100 text-blue-700 rounded-full">
@@ -537,6 +590,8 @@ export default function ArchivesPage() {
                     </tr>
                   )
                 })}
+                  </Fragment>
+                ))}
               </tbody>
             </table>
           </div>
